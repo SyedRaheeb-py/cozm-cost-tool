@@ -44,5 +44,5 @@ SWISS_AHV_IV_EO_EMPLOYEE_RATE = Decimal("0.053")
 SWISS_SOCIAL_SECURITY_RATES_URL = "https://sozialversicherungen.admin.ch/de/d/6877/download"
 
 SWISS_ALV_EMPLOYEE_RATE = Decimal("0.011")
-SWISS_ALV_CIELING_CHF = Decimal("148200")
+SWISS_ALV_CEILING_CHF = Decimal("148200")
 SWISS_ALV_URL = "https://sozialversicherungen.admin.ch/de/d/6877/download"

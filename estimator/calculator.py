@@ -1,6 +1,6 @@
 from .rules import INCOME_TAX_BANDS, PERSONAL_ALLOWANCE, TAPER_RATE_PER_POUND, TAPER_THRESHOLD
 from decimal import Decimal, ROUND_HALF_UP
-from .rules import SWISS_AHV_IV_EO_EMPLOYEE_RATE, SWISS_ALV_CIELING_CHF, SWISS_ALV_EMPLOYEE_RATE
+from .rules import SWISS_AHV_IV_EO_EMPLOYEE_RATE, SWISS_ALV_CEILING_CHF, SWISS_ALV_EMPLOYEE_RATE
 
 PENNY = Decimal("0.01")
 
@@ -48,6 +48,6 @@ def calculate_swiss_social_security(salary_chf: Decimal) -> tuple[Decimal, Decim
     This function returns the employee's AHV/IV/EO and the ALV contributions for a Swiss salary.
     """
     ahv_io_eo = salary_chf * SWISS_AHV_IV_EO_EMPLOYEE_RATE
-    capped_alv_income = min(max(Decimal("0"), salary_chf), SWISS_ALV_CIELING_CHF) * SWISS_ALV_EMPLOYEE_RATE
+    capped_alv_income = min(max(Decimal("0"), salary_chf), SWISS_ALV_CEILING_CHF) * SWISS_ALV_EMPLOYEE_RATE
     return (ahv_io_eo, capped_alv_income)
 
