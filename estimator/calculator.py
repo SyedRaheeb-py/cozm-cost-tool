@@ -1,6 +1,19 @@
-from .rules import INCOME_TAX_BANDS, PERSONAL_ALLOWANCE, TAPER_RATE_PER_POUND, TAPER_THRESHOLD
+from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
-from .rules import SWISS_AHV_IV_EO_EMPLOYEE_RATE, SWISS_ALV_CEILING_CHF, SWISS_ALV_EMPLOYEE_RATE
+from collections.abc import Iterable
+from .rules import (
+    INCOME_TAX_BANDS, 
+    PERSONAL_ALLOWANCE, 
+    TAPER_RATE_PER_POUND, 
+    TAPER_THRESHOLD, 
+    SWISS_AHV_IV_EO_EMPLOYEE_RATE, 
+    SWISS_ALV_CEILING_CHF, 
+    SWISS_ALV_EMPLOYEE_RATE, 
+    RELOCATION_EXEMPTION_GBP, 
+    RELOCATION_EXEMPTION_URL, 
+    LIVING_ACCOMMODATION_URL, 
+    RELOCATION_REPORTING_URL, 
+)
 
 PENNY = Decimal("0.01")
 
@@ -43,11 +56,99 @@ def chf_to_gbp(amount_chf: Decimal, chf_per_gbp: Decimal) -> Decimal:
     convert_to_gbp = amount_chf / chf_per_gbp
     return convert_to_gbp.quantize(PENNY, rounding=ROUND_HALF_UP)
 
-def calculate_swiss_social_security(salary_chf: Decimal) -> tuple[Decimal, Decimal]:
+def calculate_swiss_social_security(gross_pay_chf: Decimal) -> tuple[Decimal, Decimal]:
     """
     This function returns the employee's AHV/IV/EO and the ALV contributions for a Swiss salary.
     """
-    ahv_io_eo = salary_chf * SWISS_AHV_IV_EO_EMPLOYEE_RATE
-    capped_alv_income = min(max(Decimal("0"), salary_chf), SWISS_ALV_CEILING_CHF) * SWISS_ALV_EMPLOYEE_RATE
-    return (ahv_io_eo, capped_alv_income)
+    eligible_pay_chf = max(Decimal("0"), gross_pay_chf)
+    ahv_iv_eo = eligible_pay_chf * SWISS_AHV_IV_EO_EMPLOYEE_RATE
+    alv_base_chf = min(eligible_pay_chf, SWISS_ALV_CEILING_CHF)
+    alv = alv_base_chf * SWISS_ALV_EMPLOYEE_RATE
+    return (ahv_iv_eo, alv)
 
+@dataclass(frozen=True)
+class BenefitItem:
+    """
+    Represents a benefit or relocation payment provided to an employee across specific years.
+    """
+    name: str
+    annual_amount_gbp: Decimal
+    years: tuple[int, ...]
+    kind: str
+
+@dataclass(frozen=True)
+class TaggedBenefit:
+    """
+    Represents the UK tax classification, taxable amount, and guidance URL for an evaluated benefit.
+    """
+    name: str
+    tag: str
+    taxable_amount_gbp: Decimal
+    source_url: str
+    cost_gbp: Decimal
+    exempt_amount_gbp: Decimal
+
+def evaluate_benefits(benefits: Iterable[BenefitItem], year: int, remaining_relocation_exemption: Decimal | None = None,) -> tuple[list[TaggedBenefit], Decimal]:
+    """
+    Evaluates active benefits for a given year, applying the shared £8,000 relocation exemption.
+    """
+    remaining_exemption = (
+        RELOCATION_EXEMPTION_GBP if remaining_relocation_exemption is None else remaining_relocation_exemption
+    )
+    evaluated: list[TaggedBenefit] = []
+
+    for benefit in benefits:
+        if year not in benefit.years:
+            continue
+        amount = max(Decimal("0"), benefit.annual_amount_gbp)
+        if benefit.kind == "cash_to_employee":
+            evaluated.append(
+                TaggedBenefit(
+                    name=benefit.name, 
+                    tag="taxable cash", 
+                    taxable_amount_gbp=amount, 
+                    source_url=RELOCATION_REPORTING_URL,
+                    exempt_amount_gbp=Decimal("0"),
+                    cost_gbp=amount
+                )
+            )
+        elif benefit.kind == "rent_to_landlord":
+            evaluated.append(
+                TaggedBenefit(
+                    name=benefit.name,
+                    tag="taxable benefit in kind",
+                    taxable_amount_gbp=amount,
+                    source_url=LIVING_ACCOMMODATION_URL,
+                    exempt_amount_gbp=Decimal("0"),
+                    cost_gbp=amount
+                )
+            )
+        elif benefit.kind == "qualifying_relocation":
+            exempt_amount = min(amount, remaining_exemption)
+            remaining_exemption -= exempt_amount
+            taxable_excess = max(Decimal("0"), amount - exempt_amount)
+            if taxable_excess > Decimal("0"):
+                evaluated.append(
+                    TaggedBenefit(
+                        name=benefit.name,
+                        tag="taxable benefit in kind",
+                        taxable_amount_gbp=taxable_excess,
+                        source_url=RELOCATION_REPORTING_URL,
+                        cost_gbp=amount,
+                        exempt_amount_gbp=exempt_amount,
+                    )
+                )
+            else:
+                evaluated.append(
+                    TaggedBenefit(
+                        name=benefit.name,
+                        tag="not taxable in the UK",
+                        taxable_amount_gbp=Decimal("0"),
+                        source_url=RELOCATION_EXEMPTION_URL,
+                        cost_gbp=amount,
+                        exempt_amount_gbp=exempt_amount,
+                    )
+                )
+        else:
+            raise ValueError(f"Unsupported benefit kind: {benefit.kind}")
+    return evaluated, remaining_exemption

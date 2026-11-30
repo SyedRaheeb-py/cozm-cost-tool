@@ -1,6 +1,6 @@
 from django.test import SimpleTestCase
 from decimal import Decimal
-from .calculator import calculate_uk_income_tax, calculate_personal_allowance, chf_to_gbp, calculate_swiss_social_security
+from .calculator import calculate_uk_income_tax, calculate_personal_allowance, chf_to_gbp, calculate_swiss_social_security, evaluate_benefits, BenefitItem
 
 
 class UkIncomeTaxTests(SimpleTestCase):
@@ -46,3 +46,82 @@ class SwissSocialSecurityCurrencyTests(SimpleTestCase):
 
     def test_for_chf_to_gbp(self):
         self.assertEqual(chf_to_gbp(Decimal("5000"), Decimal("1.10")), Decimal("4545.45"))
+
+class BenefitTaggingTests(SimpleTestCase):
+    
+    def setUp(self):
+        self.benefits = [
+            BenefitItem(
+                name = "Housing allowance",
+                annual_amount_gbp=Decimal("36000.00"),
+                years=(1,2),
+                kind="rent_to_landlord",
+            ),
+            BenefitItem(
+                name="Relocation cash allowance",
+                annual_amount_gbp=Decimal("4545.45"),
+                years=(1,),
+                kind="cash_to_employee",
+            ),
+            BenefitItem(
+                name="Moving costs",
+                annual_amount_gbp=Decimal("6000.00"),
+                years=(1,),
+                kind="qualifying_relocation",
+            ),
+            BenefitItem(
+                name="Temporary housing",
+                annual_amount_gbp=Decimal("4000"),
+                years=(1,),
+                kind="qualifying_relocation",
+            ),
+        ]
+
+    def test_year_1_taxable_benefits_total_and_shared_relocation_exemption(self):
+        tagged, remaining_cap = evaluate_benefits(self.benefits, year=1)
+        total_taxable = sum((item.taxable_amount_gbp for item in tagged), Decimal("0"))
+        self.assertEqual(total_taxable, Decimal("42545.45"))
+        self.assertEqual(remaining_cap, Decimal("0"))
+
+        by_name = {item.name: item for item in tagged}
+        moving = by_name["Moving costs"]
+        temp_housing = by_name["Temporary housing"]
+
+        self.assertEqual(moving.cost_gbp, Decimal("6000.00"))
+        self.assertEqual(moving.exempt_amount_gbp, Decimal("6000.00"))
+        self.assertEqual(moving.taxable_amount_gbp, Decimal("0"))
+        self.assertEqual(moving.tag, "not taxable in the UK")
+
+        self.assertEqual(temp_housing.cost_gbp, Decimal("4000.00"))
+        self.assertEqual(temp_housing.exempt_amount_gbp, Decimal("2000.00"))
+        self.assertEqual(temp_housing.taxable_amount_gbp, Decimal("2000.00"))
+        self.assertEqual(temp_housing.tag, "taxable benefit in kind")
+
+
+    def test_year_2_taxable_benefits_total_and_carryover_exemption(self):
+        _, remaining_cap_after_y1 = evaluate_benefits(self.benefits, year=1)
+        tagged_y2, remaining_cap_after_y2 = evaluate_benefits(
+            self.benefits,
+            year=2,
+            remaining_relocation_exemption=remaining_cap_after_y1,
+        )
+        total_taxable_y2 = sum((item.taxable_amount_gbp for item in tagged_y2), Decimal("0"))
+        self.assertEqual(total_taxable_y2, Decimal("36000.00"))
+        self.assertEqual(remaining_cap_after_y2, Decimal("0"))
+
+    def test_moving_costs_within_exemption_are_not_taxable(self):
+        moving_only = [
+            BenefitItem(
+                name="Qualifying moving costs",
+                annual_amount_gbp=Decimal("6000.00"),
+                years=(1,),
+                kind="qualifying_relocation",
+            )
+        ]
+        tagged, remaining_cap = evaluate_benefits(moving_only, year=1)
+        self.assertEqual(len(tagged), 1)
+        self.assertEqual(tagged[0].tag, "not taxable in the UK")
+        self.assertEqual(tagged[0].cost_gbp, Decimal("6000.00"))
+        self.assertEqual(tagged[0].exempt_amount_gbp, Decimal("6000.00"))
+        self.assertEqual(tagged[0].taxable_amount_gbp, Decimal("0"))
+        self.assertEqual(remaining_cap, Decimal("2000.00"))

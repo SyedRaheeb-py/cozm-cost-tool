@@ -46,3 +46,10 @@ SWISS_SOCIAL_SECURITY_RATES_URL = "https://sozialversicherungen.admin.ch/de/d/68
 SWISS_ALV_EMPLOYEE_RATE = Decimal("0.011")
 SWISS_ALV_CEILING_CHF = Decimal("148200")
 SWISS_ALV_URL = "https://sozialversicherungen.admin.ch/de/d/6877/download"
+
+RELOCATION_EXEMPTION_GBP = Decimal("8000")
+RELOCATION_EXEMPTION_URL = "https://www.gov.uk/expenses-and-benefits-relocation/whats-exempt"
+LIVING_ACCOMMODATION_URL = "https://www.gov.uk/expenses-and-benefits-accommodation/work-out-the-value"
+RELOCATION_REPORTING_URL = "https://www.gov.uk/expenses-and-benefits-relocation/what-to-report-and-pay"
+RELOCATION_EIM_URL = "https://www.gov.uk/hmrc-internal-manuals/employment-income-manual/eim03100"
+
