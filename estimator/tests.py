@@ -1,6 +1,6 @@
 from django.test import SimpleTestCase
-from decimal import Decimal
-from .calculator import calculate_uk_income_tax, calculate_personal_allowance, chf_to_gbp, calculate_swiss_social_security, evaluate_benefits, BenefitItem
+from decimal import Decimal, ROUND_HALF_UP
+from .calculator import calculate_uk_income_tax, calculate_personal_allowance, chf_to_gbp, calculate_swiss_social_security, evaluate_benefits, BenefitItem, GrossUpConvergenceError, calculate_uk_tax_gross_up, PENNY
 
 
 class UkIncomeTaxTests(SimpleTestCase):
@@ -125,3 +125,33 @@ class BenefitTaggingTests(SimpleTestCase):
         self.assertEqual(tagged[0].exempt_amount_gbp, Decimal("6000.00"))
         self.assertEqual(tagged[0].taxable_amount_gbp, Decimal("0"))
         self.assertEqual(remaining_cap, Decimal("2000.00"))
+
+
+class GrossUpTests(SimpleTestCase):
+    
+    def test_zero_income_gives_zero_gross_up(self):
+        tax_gross_up, rounds = calculate_uk_tax_gross_up(Decimal("0"))
+        self.assertEqual(tax_gross_up, Decimal("0"))
+        self.assertEqual(rounds, 0)
+
+    def test_year_1_gross_up_matches_expected_tax_and_rounds(self):
+        year_1_i = Decimal("160528.91")
+        tax_t, rounds = calculate_uk_tax_gross_up(year_1_i)
+        recomputed_tax = calculate_uk_income_tax(year_1_i + tax_t)
+
+        self.assertEqual(rounds, 21)
+        self.assertEqual(tax_t.quantize(PENNY, rounding=ROUND_HALF_UP), Decimal("106256.38"))
+        self.assertLess(abs(tax_t - recomputed_tax), Decimal("0.01"))
+
+    def test_year_2_gross_up_matches_expected_tax_and_rounds(self):
+        year_2_i = Decimal("153983.46")
+        tax_t, rounds = calculate_uk_tax_gross_up(year_2_i)
+        recomputed_tax = calculate_uk_income_tax(year_2_i + tax_t)
+
+        self.assertEqual(rounds, 21)
+        self.assertEqual(tax_t.quantize(PENNY, rounding=ROUND_HALF_UP), Decimal("100901.01"))
+        self.assertLess(abs(tax_t - recomputed_tax), Decimal("0.01"))
+
+    def test_tiny_round_cap_raise_convergence_error(self):
+        with self.assertRaises(GrossUpConvergenceError):
+            calculate_uk_tax_gross_up(Decimal("150000"), max_rounds=2) 

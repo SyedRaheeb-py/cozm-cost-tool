@@ -51,5 +51,6 @@ RELOCATION_EXEMPTION_GBP = Decimal("8000")
 RELOCATION_EXEMPTION_URL = "https://www.gov.uk/expenses-and-benefits-relocation/whats-exempt"
 LIVING_ACCOMMODATION_URL = "https://www.gov.uk/expenses-and-benefits-accommodation/work-out-the-value"
 RELOCATION_REPORTING_URL = "https://www.gov.uk/expenses-and-benefits-relocation/what-to-report-and-pay"
-RELOCATION_EIM_URL = "https://www.gov.uk/hmrc-internal-manuals/employment-income-manual/eim03100"
 
+GROSS_UP_TOLERANCE_GBP = Decimal("0.01")
+GROSS_UP_MAX_ROUNDS = 100

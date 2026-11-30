@@ -13,6 +13,8 @@ from .rules import (
     RELOCATION_EXEMPTION_URL, 
     LIVING_ACCOMMODATION_URL, 
     RELOCATION_REPORTING_URL, 
+    GROSS_UP_TOLERANCE_GBP,
+    GROSS_UP_MAX_ROUNDS,
 )
 
 PENNY = Decimal("0.01")
@@ -152,3 +154,31 @@ def evaluate_benefits(benefits: Iterable[BenefitItem], year: int, remaining_relo
         else:
             raise ValueError(f"Unsupported benefit kind: {benefit.kind}")
     return evaluated, remaining_exemption
+
+
+class GrossUpConvergenceError(Exception):
+    """
+    Raised when the iterative UK tax gross-up does not converge within the allowed round limit.
+    """
+
+def calculate_uk_tax_gross_up(income_before_uk_tax_gbp: Decimal, max_rounds: int = GROSS_UP_MAX_ROUNDS) -> tuple[Decimal ,int]:
+    """
+    Iteratively solves for UK tax gross-up T where T = UKTax(I + T) and returns (T, rounds_used).
+    """
+    if income_before_uk_tax_gbp <= Decimal("0"):
+        return(Decimal("0"), 0)
+    
+    tax_gross_up = Decimal("0")
+    last_delta = Decimal("0")
+
+    for round_num in range(1, max_rounds+1):
+        next_tax = calculate_uk_income_tax(income_before_uk_tax_gbp + tax_gross_up)
+        last_delta = abs(next_tax - tax_gross_up)
+        tax_gross_up = next_tax
+        if last_delta < GROSS_UP_TOLERANCE_GBP:
+            return(tax_gross_up, round_num)
+    
+    raise GrossUpConvergenceError(
+        f"Gross-up did not converge within {max_rounds} rounds for income {income_before_uk_tax_gbp} " 
+        f"(last change: {last_delta}, tolerance: {GROSS_UP_TOLERANCE_GBP})."
+    )
