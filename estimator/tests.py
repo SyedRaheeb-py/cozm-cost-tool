@@ -1,6 +1,6 @@
 from django.test import SimpleTestCase
 from decimal import Decimal, ROUND_HALF_UP
-from .calculator import calculate_uk_income_tax, calculate_personal_allowance, chf_to_gbp, calculate_swiss_social_security, evaluate_benefits, BenefitItem, GrossUpConvergenceError, calculate_uk_tax_gross_up, PENNY
+from .calculator import calculate_uk_income_tax, calculate_personal_allowance, chf_to_gbp, calculate_swiss_social_security, evaluate_benefits, BenefitItem, GrossUpConvergenceError, calculate_uk_tax_gross_up, PENNY, build_cost_table_result
 
 
 class UkIncomeTaxTests(SimpleTestCase):
@@ -135,23 +135,86 @@ class GrossUpTests(SimpleTestCase):
         self.assertEqual(rounds, 0)
 
     def test_year_1_gross_up_matches_expected_tax_and_rounds(self):
-        year_1_i = Decimal("160528.91")
+        year_1_i = Decimal("160528.90")
         tax_t, rounds = calculate_uk_tax_gross_up(year_1_i)
         recomputed_tax = calculate_uk_income_tax(year_1_i + tax_t)
 
         self.assertEqual(rounds, 21)
-        self.assertEqual(tax_t.quantize(PENNY, rounding=ROUND_HALF_UP), Decimal("106256.38"))
+        self.assertEqual(tax_t.quantize(PENNY, rounding=ROUND_HALF_UP), Decimal("106256.37"))
         self.assertLess(abs(tax_t - recomputed_tax), Decimal("0.01"))
 
     def test_year_2_gross_up_matches_expected_tax_and_rounds(self):
-        year_2_i = Decimal("153983.46")
+        year_2_i = Decimal("153983.45")
         tax_t, rounds = calculate_uk_tax_gross_up(year_2_i)
         recomputed_tax = calculate_uk_income_tax(year_2_i + tax_t)
 
         self.assertEqual(rounds, 21)
-        self.assertEqual(tax_t.quantize(PENNY, rounding=ROUND_HALF_UP), Decimal("100901.01"))
+        self.assertEqual(tax_t.quantize(PENNY, rounding=ROUND_HALF_UP), Decimal("100901.00"))
         self.assertLess(abs(tax_t - recomputed_tax), Decimal("0.01"))
 
     def test_tiny_round_cap_raise_convergence_error(self):
         with self.assertRaises(GrossUpConvergenceError):
             calculate_uk_tax_gross_up(Decimal("150000"), max_rounds=2) 
+
+class CostTableResultTests(SimpleTestCase):
+
+    def setUp(self):
+        self.benefits = [
+            BenefitItem(
+                name="Housing allowance",
+                annual_amount_gbp=Decimal("36000.00"),
+                years=(1, 2),
+                kind="rent_to_landlord",
+            ),
+            BenefitItem(
+                name="Relocation cash allowance",
+                annual_amount_gbp=Decimal("4545.45"),
+                years=(1,),
+                kind="cash_to_employee",
+            ),
+            BenefitItem(
+                name="Moving costs",
+                annual_amount_gbp=Decimal("6000.00"),
+                years=(1,),
+                kind="qualifying_relocation",
+            ),
+            BenefitItem(
+                name="Temporary housing",
+                annual_amount_gbp=Decimal("4000.00"),
+                years=(1,),
+                kind="qualifying_relocation",
+            ),
+        ]
+
+    def test_sections_and_totals_for_standard_case(self):
+        result = build_cost_table_result(
+            salary_chf=Decimal("150000"),
+            bonus_chf=Decimal("20000"),
+            chf_per_gbp=Decimal("1.10"),
+            hypothetical_swiss_tax_chf=Decimal("29578"),
+            benefits=self.benefits,
+        )
+
+        sec1, sec2, sec3, sec4 = result.sections
+
+        sec1_y1 = sum((r.year_1_gbp for r in sec1.rows), Decimal("0"))
+        sec1_y2 = sum((r.year_2_gbp for r in sec1.rows), Decimal("0"))
+        self.assertEqual(sec1_y1, Decimal("154545.45"))
+        self.assertEqual(sec1_y2, Decimal("154545.45"))
+
+        sec2_y1 = sum((r.year_1_gbp for r in sec2.rows), Decimal("0"))
+        sec2_y2 = sum((r.year_2_gbp for r in sec2.rows), Decimal("0"))
+        self.assertEqual(sec2_y1, Decimal("50545.45"))
+        self.assertEqual(sec2_y2, Decimal("36000.00"))
+
+        sec3_y1 = sum((r.year_1_gbp for r in sec3.rows), Decimal("0"))
+        sec3_y2 = sum((r.year_2_gbp for r in sec3.rows), Decimal("0"))
+        sec4_y1 = sum((r.year_1_gbp for r in sec4.rows), Decimal("0"))
+        sec4_y2 = sum((r.year_2_gbp for r in sec4.rows), Decimal("0"))
+
+        self.assertEqual(result.year_1_total_gbp, sec1_y1 + sec2_y1 + sec3_y1 + sec4_y1)
+        self.assertEqual(result.year_2_total_gbp, sec1_y2 + sec2_y2 + sec3_y2 + sec4_y2)
+        self.assertEqual(result.year_1_total_gbp.quantize(PENNY, rounding=ROUND_HALF_UP),Decimal("284458.18"))
+        self.assertEqual(result.year_2_total_gbp.quantize(PENNY, rounding=ROUND_HALF_UP),Decimal("264557.36"))
+        self.assertEqual(result.two_year_total_gbp.quantize(PENNY, rounding=ROUND_HALF_UP),Decimal("549015.54"))
+        self.assertEqual(result.multiple_of_home_pay, Decimal("1.78"))

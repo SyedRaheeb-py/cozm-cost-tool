@@ -3,7 +3,8 @@ from decimal import Decimal, ROUND_HALF_UP
 from collections.abc import Iterable
 from .rules import (
     INCOME_TAX_BANDS, 
-    PERSONAL_ALLOWANCE, 
+    PERSONAL_ALLOWANCE,
+    PERSONAL_ALLOWANCE_URL, 
     TAPER_RATE_PER_POUND, 
     TAPER_THRESHOLD, 
     SWISS_AHV_IV_EO_EMPLOYEE_RATE, 
@@ -15,15 +16,19 @@ from .rules import (
     RELOCATION_REPORTING_URL, 
     GROSS_UP_TOLERANCE_GBP,
     GROSS_UP_MAX_ROUNDS,
+    ESTV_CALCULATOR_URL,
+    NIM16455_URL,
+    PAYE72028_URL,
+    PDA1_SWITZERLAND_URL,
+    SWISS_SOCIAL_SECURITY_RATES_URL,
 )
 
 PENNY = Decimal("0.01")
 
 def calculate_personal_allowance(income: Decimal) -> Decimal:
     """
-    This function in the calculator is to calculate the 
-    remaining personal allowance in the employee's income.
-    And to taper the allowance if the income is above 100,000 and never let the personal allowance go below 0.
+    Calculates the remaining personal allowance for a given income, tapering above £100,000
+    and clamping at £0.
     """
     excess_over_taper = max(Decimal("0"), income - TAPER_THRESHOLD)
     reduction = excess_over_taper * TAPER_RATE_PER_POUND
@@ -126,7 +131,7 @@ def evaluate_benefits(benefits: Iterable[BenefitItem], year: int, remaining_relo
                 )
             )
         elif benefit.kind == "qualifying_relocation":
-            exempt_amount = min(amount, remaining_exemption)
+            exempt_amount = min(amount, max(Decimal("0"), remaining_exemption))
             remaining_exemption -= exempt_amount
             taxable_excess = max(Decimal("0"), amount - exempt_amount)
             if taxable_excess > Decimal("0"):
@@ -181,4 +186,256 @@ def calculate_uk_tax_gross_up(income_before_uk_tax_gbp: Decimal, max_rounds: int
     raise GrossUpConvergenceError(
         f"Gross-up did not converge within {max_rounds} rounds for income {income_before_uk_tax_gbp} " 
         f"(last change: {last_delta}, tolerance: {GROSS_UP_TOLERANCE_GBP})."
+    )
+
+@dataclass(frozen=True)
+class CostTableRow:
+    """
+    Represents a single row across Year 1 and Year 2 in the assignment cost table.
+    """
+    label: str
+    year_1_gbp: Decimal
+    year_2_gbp: Decimal
+    tag: str
+    source_url: str | None
+    note: str | None = None
+    secondary_source_url: str | None = None
+
+
+@dataclass(frozen=True)
+class CostTableSection:
+    """
+    Represents one of the four sections in the cost table.
+    """
+    title: str
+    rows: tuple[CostTableRow, ...]
+
+@dataclass(frozen=True)
+class CostTableResult:
+    """
+    Represents the complete two-year cost table, totals, home-pay multiple, and assumptions.
+    """
+    sections: tuple[CostTableSection, ...]
+    year_1_total_gbp: Decimal
+    year_2_total_gbp: Decimal
+    two_year_total_gbp: Decimal
+    multiple_of_home_pay: Decimal
+    assumptions: tuple[str, ...]
+    year_1_gross_up_tax_gbp: Decimal
+    year_2_gross_up_tax_gbp: Decimal
+
+def _section_total_for_year(section: CostTableSection, year: int) -> Decimal:
+    """
+    Sums row values for year (1 or 2) within a section.
+    """
+    if year == 1:
+        return sum((row.year_1_gbp for row in section.rows), Decimal("0"))
+    if year == 2:
+        return sum((row.year_2_gbp for row in section.rows), Decimal("0"))
+    raise ValueError(f"Unsupported year: {year}")
+
+def _year_net_income_before_uk_tax(
+    home_pay_gbp: Decimal,
+    hypothetical_swiss_tax_gbp: Decimal,
+    hypothetical_swiss_social_security_gbp: Decimal,
+    taxable_benefits_gbp: Decimal,
+) -> Decimal:
+    """
+    Computes I = home pay minus hypothetical Swiss tax and social security plus taxable benefits.
+    """
+    return (home_pay_gbp - hypothetical_swiss_tax_gbp - hypothetical_swiss_social_security_gbp + taxable_benefits_gbp)
+
+def build_cost_table_result(
+    salary_chf: Decimal,
+    bonus_chf: Decimal,
+    chf_per_gbp: Decimal,
+    hypothetical_swiss_tax_chf: Decimal,
+    benefits: Iterable[BenefitItem],
+) -> CostTableResult:
+    """
+    Builds the four-section UK/Swiss assignment cost table, totals, multiple, and assumptions.
+    """
+    benefits_list = list(benefits)
+    gross_pay_chf = salary_chf + bonus_chf
+
+    home_pay_gbp = chf_to_gbp(gross_pay_chf, chf_per_gbp)
+    home_pay_section = CostTableSection(
+        title="Home pay",
+        rows=(
+            CostTableRow(
+                label="Salary and bonus (GBP)",
+                year_1_gbp=home_pay_gbp,
+                year_2_gbp=home_pay_gbp,
+                tag="",
+                source_url=None,
+            ),
+        ),
+    )
+
+    tagged_y1, remaining_cap_y1 = evaluate_benefits(benefits_list, year=1)
+    tagged_y2, _ = evaluate_benefits(
+        benefits_list,
+        year=2,
+        remaining_relocation_exemption=remaining_cap_y1,
+    )
+
+    by_name_y1 = {item.name: item for item in tagged_y1}
+    by_name_y2 = {item.name: item for item in tagged_y2}
+    ordered_benefit_names: list[str] = []
+    for item in tagged_y1:
+        if item.name not in ordered_benefit_names:
+            ordered_benefit_names.append(item.name)
+    for item in tagged_y2:
+        if item.name not in ordered_benefit_names:
+            ordered_benefit_names.append(item.name)
+
+    benefit_rows: list[CostTableRow] = []
+    taxable_benefits_y1 = Decimal("0")
+    taxable_benefits_y2 = Decimal("0")
+
+    for name in ordered_benefit_names:
+        b1 = by_name_y1.get(name)
+        b2 = by_name_y2.get(name)
+
+        cost_y1 = b1.cost_gbp if b1 is not None else Decimal("0")
+        cost_y2 = b2.cost_gbp if b2 is not None else Decimal("0")
+
+        if b1 is not None:
+            taxable_benefits_y1 += b1.taxable_amount_gbp
+        if b2 is not None:
+            taxable_benefits_y2 += b2.taxable_amount_gbp
+
+        primary = b1 if b1 is not None else b2
+        assert primary is not None
+        benefit_rows.append(
+            CostTableRow(
+                label=name,
+                year_1_gbp=cost_y1,
+                year_2_gbp=cost_y2,
+                tag=primary.tag,
+                source_url=primary.source_url,
+            )
+        )
+
+    benefits_section = CostTableSection(
+        title="Assignment benefits",
+        rows=tuple(benefit_rows),
+    )
+
+    ahv_iv_eo_chf, alv_chf = calculate_swiss_social_security(gross_pay_chf)
+    swiss_social_sec_chf = ahv_iv_eo_chf + alv_chf
+    swiss_social_sec_gbp = chf_to_gbp(swiss_social_sec_chf, chf_per_gbp)
+    hypothetical_swiss_tax_gbp = chf_to_gbp(hypothetical_swiss_tax_chf, chf_per_gbp)
+
+    i_year_1 = _year_net_income_before_uk_tax(
+        home_pay_gbp=home_pay_gbp,
+        hypothetical_swiss_tax_gbp=hypothetical_swiss_tax_gbp,
+        hypothetical_swiss_social_security_gbp=swiss_social_sec_gbp,
+        taxable_benefits_gbp=taxable_benefits_y1,
+    )
+    i_year_2 = _year_net_income_before_uk_tax(
+        home_pay_gbp=home_pay_gbp,
+        hypothetical_swiss_tax_gbp=hypothetical_swiss_tax_gbp,
+        hypothetical_swiss_social_security_gbp=swiss_social_sec_gbp,
+        taxable_benefits_gbp=taxable_benefits_y2,
+    )
+
+    gross_up_y1, _ = calculate_uk_tax_gross_up(i_year_1)
+    gross_up_y2, _ = calculate_uk_tax_gross_up(i_year_2)
+
+    uk_tax_and_charges_section = CostTableSection(
+        title="UK tax and employer charges",
+        rows=(
+            CostTableRow(
+                label="Grossed-up UK income tax (T)",
+                year_1_gbp=gross_up_y1,
+                year_2_gbp=gross_up_y2,
+                tag="",
+                source_url=PAYE72028_URL,
+                secondary_source_url=PERSONAL_ALLOWANCE_URL,
+            ),
+            CostTableRow(
+                label="UK employer National Insurance",
+                year_1_gbp=Decimal("0"),
+                year_2_gbp=Decimal("0"),
+                tag="",
+                source_url=PDA1_SWITZERLAND_URL,
+                note="not applicable: Swiss scheme under PDA1",
+            ),
+            CostTableRow(
+                label="UK Class 1A National Insurance",
+                year_1_gbp=Decimal("0"),
+                year_2_gbp=Decimal("0"),
+                tag="",
+                source_url=NIM16455_URL,
+                note="not applicable: Swiss scheme under PDA1",
+            ),
+            CostTableRow(
+                label="Swiss employee social security (PDA1)",
+                year_1_gbp=swiss_social_sec_gbp,
+                year_2_gbp=swiss_social_sec_gbp,
+                tag="",
+                source_url=SWISS_SOCIAL_SECURITY_RATES_URL,
+            ),
+        ),
+    )
+
+    deductions_section = CostTableSection(
+        title="Deductions",
+        rows=(
+            CostTableRow(
+                label="Hypothetical Swiss income tax",
+                year_1_gbp=-hypothetical_swiss_tax_gbp,
+                year_2_gbp=-hypothetical_swiss_tax_gbp,
+                tag="",
+                source_url=ESTV_CALCULATOR_URL,
+            ),
+            CostTableRow(
+                label="Hypothetical Swiss social security",
+                year_1_gbp=-swiss_social_sec_gbp,
+                year_2_gbp=-swiss_social_sec_gbp,
+                tag="",
+                source_url=SWISS_SOCIAL_SECURITY_RATES_URL,
+            ),
+        ),
+    )
+
+    sections = (
+        home_pay_section,
+        benefits_section,
+        uk_tax_and_charges_section,
+        deductions_section,
+    )
+
+    year_1_total = sum((_section_total_for_year(sec, 1) for sec in sections), Decimal("0"))
+    year_2_total = sum((_section_total_for_year(sec, 2) for sec in sections), Decimal("0"))
+    two_year_total = year_1_total + year_2_total
+    two_years_home_pay = home_pay_gbp * Decimal("2")
+    multiple = (
+        (two_year_total / two_years_home_pay).quantize(PENNY, rounding=ROUND_HALF_UP)
+        if two_years_home_pay > Decimal("0")
+        else Decimal("0")
+    )
+    assumptions = (
+        "England income tax rates and thresholds (London) apply.",
+        "2026/27 tax rates and thresholds are used for both Year 1 and Year 2.",
+        "Adjusted net income equals employment income.",
+        "CHF 5,000 cash relocation allowance is treated as taxable cash.",
+        "Temporary housing is treated as qualifying relocation within the shared £8,000 cap.",
+        "Hypothetical Swiss tax is the ESTV calculator's 2026 result with its standard deductions; occupational pension (BVG) is left out of the hypothetical social security.",
+        "Accident insurance (UVG/LAAC) is out of scope.",
+        "CHF amounts are converted to GBP at the provided exchange rate and rounded half-up to the nearest penny.",
+        "UK employer NI and Class 1A NI are £0 under PDA1 coverage by the Swiss social security scheme.",
+        "The real Swiss employee contributions paid under the PDA1 equal the hypothetical deduction, so they cancel.",
+        "The Swiss tax is entered from the ESTV calculator; re-run it if salary or bonus changes",
+    )
+    return CostTableResult(
+        sections=sections,
+        year_1_total_gbp=year_1_total,
+        year_2_total_gbp=year_2_total,
+        two_year_total_gbp=two_year_total,
+        multiple_of_home_pay=multiple,
+        assumptions=assumptions,
+        year_1_gross_up_tax_gbp=gross_up_y1,
+        year_2_gross_up_tax_gbp=gross_up_y2,
     )
