@@ -4,8 +4,8 @@ from decimal import Decimal
 @dataclass(frozen=True)
 class TaxBand:
     """
-    A dataclass in python gives a clean, lightweight container for a tax band with named attributes.
-    Setting frozen=True makes each band created in the dataclass immutable once created.
+    TaxBand represent the UK income tax bands on taxable income.
+    None for upper_taxable_income means no upper limit.
     """
     name: str
     upper_taxable_income: Decimal | None
@@ -39,3 +39,10 @@ INCOME_TAX_BANDS: list[TaxBand] = [
 INCOME_TAX_BANDS_URL = (
     "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027"
 )
+
+SWISS_AHV_IV_EO_EMPLOYEE_RATE = Decimal("0.053")
+SWISS_SOCIAL_SECURITY_RATES_URL = "https://sozialversicherungen.admin.ch/de/d/6877/download"
+
+SWISS_ALV_EMPLOYEE_RATE = Decimal("0.011")
+SWISS_ALV_CIELING_CHF = Decimal("148200")
+SWISS_ALV_URL = "https://sozialversicherungen.admin.ch/de/d/6877/download"

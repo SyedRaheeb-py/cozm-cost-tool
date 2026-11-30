@@ -1,5 +1,8 @@
 from .rules import INCOME_TAX_BANDS, PERSONAL_ALLOWANCE, TAPER_RATE_PER_POUND, TAPER_THRESHOLD
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
+from .rules import SWISS_AHV_IV_EO_EMPLOYEE_RATE, SWISS_ALV_CIELING_CHF, SWISS_ALV_EMPLOYEE_RATE
+
+PENNY = Decimal("0.01")
 
 def calculate_personal_allowance(income: Decimal) -> Decimal:
     """
@@ -32,4 +35,19 @@ def calculate_uk_income_tax(income: Decimal) -> Decimal:
         previous_upper = band_top
     return total_tax
 
+def chf_to_gbp(amount_chf: Decimal, chf_per_gbp: Decimal) -> Decimal:
+    """
+    This function takes in a amount in CHF (Swiss currency) and converts to GBP (UK currency) at the given currency rate
+    and rounds it to the closest penny. 
+    """
+    convert_to_gbp = amount_chf / chf_per_gbp
+    return convert_to_gbp.quantize(PENNY, rounding=ROUND_HALF_UP)
+
+def calculate_swiss_social_security(salary_chf: Decimal) -> tuple[Decimal, Decimal]:
+    """
+    This function returns the employee's AHV/IV/EO and the ALV contributions for a Swiss salary.
+    """
+    ahv_io_eo = salary_chf * SWISS_AHV_IV_EO_EMPLOYEE_RATE
+    capped_alv_income = min(max(Decimal("0"), salary_chf), SWISS_ALV_CIELING_CHF) * SWISS_ALV_EMPLOYEE_RATE
+    return (ahv_io_eo, capped_alv_income)
 

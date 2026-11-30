@@ -1,6 +1,7 @@
 from django.test import SimpleTestCase
 from decimal import Decimal
-from .calculator import calculate_uk_income_tax, calculate_personal_allowance
+from .calculator import calculate_uk_income_tax, calculate_personal_allowance, chf_to_gbp, calculate_swiss_social_security
+
 
 class UkIncomeTaxTests(SimpleTestCase):
 
@@ -34,3 +35,14 @@ class UkIncomeTaxTests(SimpleTestCase):
     def test_edge_case_no_tax_on_pa(self):
         self.assertEqual(calculate_uk_income_tax(Decimal("12570")), Decimal("0"))
 
+    
+class SwissSocialSecurityCurrencyTests(SimpleTestCase):
+
+    def test_for_chf_salary_170k(self):
+        self.assertEqual(calculate_swiss_social_security(Decimal("170000")), (Decimal("9010.00"), Decimal("1630.20")))
+
+    def test_for_chf_salary_100k(self):
+        self.assertEqual(calculate_swiss_social_security(Decimal("100000")), (Decimal("5300.00"), Decimal("1100.00")))
+
+    def test_for_chf_to_gbp(self):
+        self.assertEqual(chf_to_gbp(Decimal("5000"), Decimal("1.10")), Decimal("4545.45"))
