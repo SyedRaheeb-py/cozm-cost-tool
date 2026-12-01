@@ -4,23 +4,24 @@ from collections.abc import Iterable
 from .rules import (
     INCOME_TAX_BANDS, 
     PERSONAL_ALLOWANCE,
-    PERSONAL_ALLOWANCE_URL, 
+    PERSONAL_ALLOWANCE_SOURCE,
     TAPER_RATE_PER_POUND, 
     TAPER_THRESHOLD, 
     SWISS_AHV_IV_EO_EMPLOYEE_RATE, 
     SWISS_ALV_CEILING_CHF, 
     SWISS_ALV_EMPLOYEE_RATE, 
     RELOCATION_EXEMPTION_GBP, 
-    RELOCATION_EXEMPTION_URL, 
-    LIVING_ACCOMMODATION_URL, 
-    RELOCATION_REPORTING_URL, 
     GROSS_UP_TOLERANCE_GBP,
     GROSS_UP_MAX_ROUNDS,
-    ESTV_CALCULATOR_URL,
-    NIM16455_URL,
-    PAYE72028_URL,
-    PDA1_SWITZERLAND_URL,
-    SWISS_SOCIAL_SECURITY_RATES_URL,
+    ESTV_CALCULATOR_SOURCE,
+    NIM16455_SOURCE,
+    PAYE72028_SOURCE,
+    PDA1_SWITZERLAND_SOURCE,
+    SWISS_SOCIAL_SECURITY_RATES_SOURCE,
+    RELOCATION_REPORTING_SOURCE,
+    LIVING_ACCOMMODATION_SOURCE,
+    RELOCATION_EXEMPTION_SOURCE,
+    Source,
 )
 
 PENNY = Decimal("0.01")
@@ -91,7 +92,7 @@ class TaggedBenefit:
     name: str
     tag: str
     taxable_amount_gbp: Decimal
-    source_url: str
+    source: Source
     cost_gbp: Decimal
     exempt_amount_gbp: Decimal
 
@@ -114,7 +115,7 @@ def evaluate_benefits(benefits: Iterable[BenefitItem], year: int, remaining_relo
                     name=benefit.name, 
                     tag="taxable cash", 
                     taxable_amount_gbp=amount, 
-                    source_url=RELOCATION_REPORTING_URL,
+                    source=RELOCATION_REPORTING_SOURCE,
                     exempt_amount_gbp=Decimal("0"),
                     cost_gbp=amount
                 )
@@ -125,7 +126,7 @@ def evaluate_benefits(benefits: Iterable[BenefitItem], year: int, remaining_relo
                     name=benefit.name,
                     tag="taxable benefit in kind",
                     taxable_amount_gbp=amount,
-                    source_url=LIVING_ACCOMMODATION_URL,
+                    source=LIVING_ACCOMMODATION_SOURCE,
                     exempt_amount_gbp=Decimal("0"),
                     cost_gbp=amount
                 )
@@ -140,7 +141,7 @@ def evaluate_benefits(benefits: Iterable[BenefitItem], year: int, remaining_relo
                         name=benefit.name,
                         tag="taxable benefit in kind",
                         taxable_amount_gbp=taxable_excess,
-                        source_url=RELOCATION_REPORTING_URL,
+                        source=RELOCATION_REPORTING_SOURCE,
                         cost_gbp=amount,
                         exempt_amount_gbp=exempt_amount,
                     )
@@ -151,7 +152,7 @@ def evaluate_benefits(benefits: Iterable[BenefitItem], year: int, remaining_relo
                         name=benefit.name,
                         tag="not taxable in the UK",
                         taxable_amount_gbp=Decimal("0"),
-                        source_url=RELOCATION_EXEMPTION_URL,
+                        source=RELOCATION_EXEMPTION_SOURCE,
                         cost_gbp=amount,
                         exempt_amount_gbp=exempt_amount,
                     )
@@ -196,10 +197,10 @@ class CostTableRow:
     label: str
     year_1_gbp: Decimal
     year_2_gbp: Decimal
-    tag: str
-    source_url: str | None
+    tag: str = ""
+    source: Source | None = None
     note: str | None = None
-    secondary_source_url: str | None = None
+    secondary_source: Source | None = None
 
 
 @dataclass(frozen=True)
@@ -267,7 +268,7 @@ def build_cost_table_result(
                 year_1_gbp=home_pay_gbp,
                 year_2_gbp=home_pay_gbp,
                 tag="",
-                source_url=None,
+                source=None,
             ),
         ),
     )
@@ -300,20 +301,32 @@ def build_cost_table_result(
         cost_y1 = b1.cost_gbp if b1 is not None else Decimal("0")
         cost_y2 = b2.cost_gbp if b2 is not None else Decimal("0")
 
+        exempt_y1 = b1.exempt_amount_gbp if b1 is not None else Decimal("0")
+        taxable_y1 = b1.taxable_amount_gbp if b1 is not None else Decimal("0")
+        exempt_y2 = b2.exempt_amount_gbp if b2 is not None else Decimal("0")
+        taxable_y2 = b2.taxable_amount_gbp if b2 is not None else Decimal("0")
+
         if b1 is not None:
             taxable_benefits_y1 += b1.taxable_amount_gbp
         if b2 is not None:
             taxable_benefits_y2 += b2.taxable_amount_gbp
+        
+        note = ""
+        if exempt_y1 > Decimal("0") and taxable_y1 > Decimal("0"):
+            note = f"£{exempt_y1:,.2f} exempt, £{taxable_y1:,.2f} taxable"
+        elif exempt_y2 > Decimal("0") and taxable_y2 > Decimal("0"):
+            note = f"£{exempt_y2:,.2f} exempt, £{taxable_y2:,.2f} taxable"
 
-        primary = b1 if b1 is not None else b2
-        assert primary is not None
+        primary = b1 if b1  is not None else b2
+        assert primary is not None 
         benefit_rows.append(
             CostTableRow(
                 label=name,
                 year_1_gbp=cost_y1,
                 year_2_gbp=cost_y2,
                 tag=primary.tag,
-                source_url=primary.source_url,
+                source=primary.source,
+                note=note,
             )
         )
 
@@ -351,15 +364,15 @@ def build_cost_table_result(
                 year_1_gbp=gross_up_y1,
                 year_2_gbp=gross_up_y2,
                 tag="",
-                source_url=PAYE72028_URL,
-                secondary_source_url=PERSONAL_ALLOWANCE_URL,
+                source=PAYE72028_SOURCE,
+                secondary_source=PERSONAL_ALLOWANCE_SOURCE,
             ),
             CostTableRow(
                 label="UK employer National Insurance",
                 year_1_gbp=Decimal("0"),
                 year_2_gbp=Decimal("0"),
                 tag="",
-                source_url=PDA1_SWITZERLAND_URL,
+                source=PDA1_SWITZERLAND_SOURCE,
                 note="not applicable: Swiss scheme under PDA1",
             ),
             CostTableRow(
@@ -367,7 +380,7 @@ def build_cost_table_result(
                 year_1_gbp=Decimal("0"),
                 year_2_gbp=Decimal("0"),
                 tag="",
-                source_url=NIM16455_URL,
+                source=NIM16455_SOURCE,
                 note="not applicable: Swiss scheme under PDA1",
             ),
             CostTableRow(
@@ -375,7 +388,7 @@ def build_cost_table_result(
                 year_1_gbp=swiss_social_sec_gbp,
                 year_2_gbp=swiss_social_sec_gbp,
                 tag="",
-                source_url=SWISS_SOCIAL_SECURITY_RATES_URL,
+                source=SWISS_SOCIAL_SECURITY_RATES_SOURCE,
             ),
         ),
     )
@@ -388,14 +401,14 @@ def build_cost_table_result(
                 year_1_gbp=-hypothetical_swiss_tax_gbp,
                 year_2_gbp=-hypothetical_swiss_tax_gbp,
                 tag="",
-                source_url=ESTV_CALCULATOR_URL,
+                source=ESTV_CALCULATOR_SOURCE,
             ),
             CostTableRow(
                 label="Hypothetical Swiss social security",
                 year_1_gbp=-swiss_social_sec_gbp,
                 year_2_gbp=-swiss_social_sec_gbp,
                 tag="",
-                source_url=SWISS_SOCIAL_SECURITY_RATES_URL,
+                source=SWISS_SOCIAL_SECURITY_RATES_SOURCE,
             ),
         ),
     )

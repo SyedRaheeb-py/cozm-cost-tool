@@ -1,0 +1,106 @@
+{% extends "estimator/base.html" %}
+{% block title %}Cost Estimate - UK / Swiss Assignment Estimator{% endblock %}
+
+{% block content %}
+    <h1>UK / Swiss Assignment Cost Estimate</h1>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <ul class="errorlist">
+                {% for error in form.non_field_errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        
+        {% for field in form %}
+            <div class="field-row">
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.help_text %}
+                    <span class="help-text">{{ field.help_text }}</span>
+                {% endif %}
+                {% if field.errors %}
+                    <ul class="errorlist">
+                        {% for error in field.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+        {% endfor %}
+        <button type="submit">Calculate</button>
+    </form>
+    
+    {% if result %}
+        <h2>Cost Breakdown</h2>
+        <table class="cost-table">
+            <thead>
+                <tr>
+                    <th>Line item</th>
+                    <th>Tag</th>
+                    <th class="num">Year 1 (£)</th>
+                    <th class="num">Year 2 (£)</th>
+                    <th>Source</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for section in result.sections %}
+                    <tr class="section-heading">
+                        <td colspan="5">{{ section.title }}</td>
+                    </tr>
+                    {% for row in section.rows %}
+                        <tr>
+                            <td>
+                                {{ row.label }}
+                                {% if row.note %}
+                                    <span class="row-note">{{ row.note }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if row.tag %}
+                                    <span class="tag">{{ row.tag }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="num">{{ row.year_1_gbp|floatformat:"2g" }}</td>
+                            <td class="num">{{ row.year_2_gbp|floatformat:"2g" }}</td>
+                            <td>
+                                {% if row.source %}
+                                    <a href="{{ row.source.url }}" target="_blank" rel="noopener">{{ row.source.label }}</a>
+                                    {% if row.secondary_source %}
+                                        <br>
+                                        <a href="{{ row.secondary_source.url }}" target="_blank" rel="noopener">{{ row.secondary_source.label }}</a>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% endfor %}
+
+                <tr class="total-row">
+                    <td colspan="2">Year total</td>
+                    <td class="num">{{ result.year_1_total_gbp|floatformat:"2g" }}</td>
+                    <td class="num">{{ result.year_2_total_gbp|floatformat:"2g" }}</td>
+                    <td></td>
+                </tr>
+                <tr class="total-row">
+                    <td colspan="2">2-year total</td>
+                    <td class="num" colspan="2">{{ result.two_year_total_gbp|floatformat:"2g" }}</td>
+                    <td></td>
+                </tr>
+                <tr class="total-row">
+                    <td colspan="2">Multiple of home pay</td>
+                    <td class="num" colspan="2">{{ result.multiple_of_home_pay|floatformat:"2g" }}x</td>
+                    <td></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Assumptions</h3>
+        <ul>
+            {% for assumption in result.assumptions %}
+                <li>{{ assumption }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

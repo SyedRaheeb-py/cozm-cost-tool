@@ -5,7 +5,7 @@ from django.core.validators import MinValueValidator
 from django.utils.html import format_html
 
 from .calculator import BenefitItem, chf_to_gbp
-from .rules import ESTV_CALCULATOR_URL
+from .rules import ESTV_CALCULATOR_SOURCE
 
 COUNTRY_CHOICES = [
     ("CH", "Switzerland"),
@@ -86,7 +86,7 @@ class AssignmentCostForm(forms.Form):
         help_text=format_html(
             'From the <a href="{}" target="_blank" rel="noopener noreferrer">ESTV calculator</a>; '
             "re-run it if salary or bonus changes",
-            ESTV_CALCULATOR_URL,
+            ESTV_CALCULATOR_SOURCE,
         ),
         error_messages={
             "required": "Enter the hypothetical Swiss income tax in CHF (or 0).",

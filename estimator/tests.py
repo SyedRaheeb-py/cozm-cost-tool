@@ -1,5 +1,7 @@
 from django.test import SimpleTestCase
 from decimal import Decimal, ROUND_HALF_UP
+from django.urls import reverse
+
 from .calculator import calculate_uk_income_tax, calculate_personal_allowance, chf_to_gbp, calculate_swiss_social_security, evaluate_benefits, BenefitItem, GrossUpConvergenceError, calculate_uk_tax_gross_up, PENNY, build_cost_table_result
 from .forms import AssignmentCostForm, cleaned_data_to_calculator_inputs
 
@@ -305,3 +307,59 @@ class AssignmentCostFormTests(SimpleTestCase):
         self.assertEqual(inputs["bonus_chf"], Decimal("20000.00"))
         self.assertEqual(inputs["chf_per_gbp"], Decimal("1.1000"))
         self.assertEqual(inputs["hypothetical_swiss_tax_chf"], Decimal("29578.00"))
+
+class ViewAndUrlTests(SimpleTestCase):
+
+    def post_payload(self) -> dict[str, str]:
+        return {
+            "home_country": "CH",
+            "host_country": "GB",
+            "annual_salary_chf": "150000",
+            "annual_bonus_chf": "20000",
+            "exchange_rate_chf_per_gbp": "1.10",
+            "hypothetical_swiss_tax_chf": "29578",
+            "london_housing_monthly_gbp": "3000",
+            "relocation_allowance_chf": "5000",
+            "moving_costs_gbp": "6000",
+            "temporary_housing_gbp": "4000",
+        }
+
+    def test_get_cost_estimate_returns_200_with_button_and_initial_salary(self):
+        response = self.client.get(reverse("estimator:cost_estimate"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Calculate")
+        self.assertContains(response, "150000.00")
+
+    def test_post_test_case_values_returns_200_with_two_year_total(self):
+        response = self.client.post(
+            reverse("estimator:cost_estimate"),
+            data=self.post_payload(),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "549,015.54")
+
+    def test_post_empty_salary_returns_200_with_custom_error(self):
+        payload = self.post_payload()
+        payload["annual_salary_chf"] = ""
+        response = self.client.post(
+            reverse("estimator:cost_estimate"),
+            data=payload,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Enter the annual salary in CHF.")
+
+    def test_get_immigration_returns_200(self):
+        response = self.client.get(reverse("estimator:immigration"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_post_test_case_values_shows_multiple_and_relocation_note(self):
+        response = self.client.post(
+            reverse("estimator:cost_estimate"),
+            data=self.post_payload(),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "549,015.54")
+        self.assertContains(response, "1.78")
+        self.assertContains(response, "Year 1 (£)", count=1)
+        self.assertContains(response, "exempt")
+        self.assertContains(response, "taxable")

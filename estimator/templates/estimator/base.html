@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}UK / Swiss Assignment Estimator{% endblock %}</title>
+        <style>
+            body {
+                font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                max-width: 1000px;
+                margin: 2rem auto;
+                padding: 0 1rem;
+                line-height: 1.5;
+                color: #1f2937;
+            }
+            nav.tabs {
+                display: flex;
+                gap: 0.5rem;
+                border-bottom: 1px solid #d1d5db;
+                margin-bottom: 1.5rem;
+                padding-bottom: 0.5rem;
+            }
+            nav.tabs a {
+                text-decoration: none;
+                padding: 0.45rem 0.9rem;
+                border-radius: 6px 6px 0 0;
+                color: #374151;
+                background: #f3f4f6;
+            }
+            nav.tabs a.active {
+                background: #111827;
+                color: #fff;
+                font-weight: 600;
+            }
+            .field-row {
+                margin-bottom: 1rem;
+            }
+            .field-row label {
+                display: block;
+                font-weight: 600;
+                margin-bottom: 0.25rem;
+            }
+            .field-row .help-text {
+                display: block;
+                font-size: 0.875rem;
+                color: #4b5563;
+                margin-top: 0.2rem;
+            }
+            .errorlist {
+                color: #b91c1c;
+                margin: 0.25rem 0 0.5rem;
+                padding-left: 1.25rem;
+            }
+            table.cost-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 1.5rem;
+            }
+            table.cost-table th,
+            table.cost-table td {
+                border: 1px solid #d1d5db;
+                padding: 0.5rem 0.65rem;
+                text-align: left;
+                vertical-align: top;
+            }
+            table.cost-table th.num,
+            table.cost-table td.num {
+                text-align: right;
+                white-space: nowrap;
+            }
+            tr.section-heading td {
+                background: #fef3f6;
+                font-weight: 700;
+            }
+            tr.total-row td {
+                font-weight: 700;
+                background: #f9fafb;
+            }
+            .row-note {
+                display: block;
+                font-size: 0.85rem;
+                color: #4b5563;
+                margin-top: 0.2rem;
+            }
+            .tag {
+                display: inline-block;
+                font-size: 0.8rem;
+                padding: 0.1rem 0.45rem;
+                border-radius: 4px;
+                background: #e5e7eb;
+            }
+            button[type="submit"] {
+                padding: 0.55rem 1.1rem;
+                font-size: 1rem;
+                font-weight: 600;
+                cursor: pointer;
+            }
+        </style>
+    </head>
+    <body>
+        <nav class="tabs" aria-label="Primary sections">
+            <a href="{% url 'estimator:cost_estimate' %}"
+                class="{% if active_tab == 'cost_estimate' %}active{% endif %}">
+                Cost estimate
+            </a>
+            <a href="{% url 'estimator:immigration' %}"
+                class="{% if active_tab == 'immigration' %}active{% endif %}">
+                Immigration
+            </a>
+        </nav>
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+    </body>
+</html>
