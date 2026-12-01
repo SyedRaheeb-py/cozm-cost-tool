@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from .calculator import calculate_uk_income_tax, calculate_personal_allowance, chf_to_gbp, calculate_swiss_social_security, evaluate_benefits, BenefitItem, GrossUpConvergenceError, calculate_uk_tax_gross_up, PENNY, build_cost_table_result
 from .forms import AssignmentCostForm, cleaned_data_to_calculator_inputs
+from .immigration import IMMIGRATION_ANSWERS, IMMIGRATION_COST_LINES, IMMIGRATION_COST_TOTAL_GBP
 
 class UkIncomeTaxTests(SimpleTestCase):
 
@@ -348,10 +349,6 @@ class ViewAndUrlTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Enter the annual salary in CHF.")
 
-    def test_get_immigration_returns_200(self):
-        response = self.client.get(reverse("estimator:immigration"))
-        self.assertEqual(response.status_code, 200)
-
     def test_post_test_case_values_shows_multiple_and_relocation_note(self):
         response = self.client.post(
             reverse("estimator:cost_estimate"),
@@ -363,3 +360,24 @@ class ViewAndUrlTests(SimpleTestCase):
         self.assertContains(response, "Year 1 (£)", count=1)
         self.assertContains(response, "exempt")
         self.assertContains(response, "taxable")
+
+class ImmigrationTabTests(SimpleTestCase):
+
+    def test_get_immigration_returns_200_and_key_terms(self):
+        self.assertEqual(IMMIGRATION_COST_TOTAL_GBP, Decimal("6591.50"))
+        response = self.client.get(reverse("estimator:immigration"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Senior or Specialist Worker")
+        self.assertContains(response, "electronic travel authorisation")
+        self.assertContains(response, "passport")
+        self.assertContains(response, "6,591.50")
+
+    def test_every_immigration_answer_has_gov_uk_sources(self):
+        self.assertEqual(len(IMMIGRATION_ANSWERS), 5)
+        for answer in IMMIGRATION_ANSWERS:
+            self.assertGreaterEqual(len(answer.sources), 1)
+            for source in answer.sources:
+                self.assertTrue(source.url.startswith("https://www.gov.uk/"))
+        self.assertGreaterEqual(len(IMMIGRATION_COST_LINES), 1)
+        for line in IMMIGRATION_COST_LINES:
+            self.assertTrue(line.source.url.startswith("https://www.gov.uk/"))

@@ -4,5 +4,53 @@
 
 {% block content %}
     <h1>Immigration</h1>
-    <p>Immigration guidance placeholder (to be populated in Step 16).</p>
+    {% for answer in answers %}
+        <section class="immigration-answer">
+            <h2>{{ answer.heading }}</h2>
+            <p>{{ answer.body }}</p>
+            <ul>
+                {% for source in answer.sources %}
+                    <li>
+                        <a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.label }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endfor %}
+
+    <h2>Immigration Costs (2 Years)</h2>
+    <table class="cost-table">
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Who pays</th>
+                <th class="num">Cost (£)</th>
+                <th>Source</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for line in cost_lines %}
+                <tr>
+                    <td>{{ line.item }}</td>
+                    <td>{{ line.who_pays }}</td>
+                    <td class="num">{{ line.amount_gbp|floatformat:"2g" }}</td>
+                    <td>
+                        <a href="{{ line.source.url }}" target="_blank" rel="noopener">{{ line.source.label }}</a>
+                    </td>
+                </tr>
+            {% endfor %}
+            <tr class="total-row">
+                <td colspan="2">Total</td>
+                <td class="num">{{ cost_total_gbp|floatformat:"2g" }}</td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>Assumptions</h2>
+    <ul>
+        {% for assumption in assumptions %}
+            <li>{{ assumption }}</li>
+        {% endfor %}
+    </ul>
 {% endblock %}

@@ -3,6 +3,7 @@ from django.http import HttpRequest, HttpResponse
 
 from .calculator import GrossUpConvergenceError, build_cost_table_result
 from .forms import AssignmentCostForm, cleaned_data_to_calculator_inputs
+from .immigration import IMMIGRATION_ANSWERS, IMMIGRATION_ASSUMPTIONS, IMMIGRATION_COST_LINES, IMMIGRATION_COST_TOTAL_GBP
 
 def cost_estimate_view(request: HttpRequest) -> HttpResponse:
     result = None
@@ -35,6 +36,10 @@ def immigration_view(request: HttpRequest) -> HttpResponse:
         "estimator/immigration.html",
         {
             "active_tab": "immigration",
+            "answers": IMMIGRATION_ANSWERS,
+            "cost_lines": IMMIGRATION_COST_LINES,
+            "cost_total_gbp": IMMIGRATION_COST_TOTAL_GBP,
+            "assumptions": IMMIGRATION_ASSUMPTIONS,
         },
     )
 
