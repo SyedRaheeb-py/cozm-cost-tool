@@ -1,7 +1,7 @@
 from django.test import SimpleTestCase
 from decimal import Decimal, ROUND_HALF_UP
 from .calculator import calculate_uk_income_tax, calculate_personal_allowance, chf_to_gbp, calculate_swiss_social_security, evaluate_benefits, BenefitItem, GrossUpConvergenceError, calculate_uk_tax_gross_up, PENNY, build_cost_table_result
-
+from .forms import AssignmentCostForm, cleaned_data_to_calculator_inputs
 
 class UkIncomeTaxTests(SimpleTestCase):
 
@@ -218,3 +218,90 @@ class CostTableResultTests(SimpleTestCase):
         self.assertEqual(result.year_2_total_gbp.quantize(PENNY, rounding=ROUND_HALF_UP),Decimal("264557.36"))
         self.assertEqual(result.two_year_total_gbp.quantize(PENNY, rounding=ROUND_HALF_UP),Decimal("549015.54"))
         self.assertEqual(result.multiple_of_home_pay, Decimal("1.78"))
+
+class AssignmentCostFormTests(SimpleTestCase):
+
+    def valid_payload(self)-> dict[str, str]:
+        return {
+            "home_country": "CH",
+            "host_country": "GB",
+            "annual_salary_chf": "150000",
+            "annual_bonus_chf": "20000",
+            "exchange_rate_chf_per_gbp": "1.10",
+            "hypothetical_swiss_tax_chf": "29578",
+            "london_housing_monthly_gbp": "3000",
+            "relocation_allowance_chf": "5000",
+            "moving_costs_gbp": "6000",
+            "temporary_housing_gbp": "4000",
+        }
+
+    def test_case_values_are_valid_and_cleaned_data_holds_decimals(self):
+        form = AssignmentCostForm(data=self.valid_payload())
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertIsInstance(form.cleaned_data["annual_salary_chf"], Decimal)
+        self.assertIsInstance(form.cleaned_data["annual_bonus_chf"], Decimal)
+        self.assertIsInstance(form.cleaned_data["exchange_rate_chf_per_gbp"], Decimal)
+        self.assertIsInstance(form.cleaned_data["hypothetical_swiss_tax_chf"], Decimal)
+        self.assertIsInstance(form.cleaned_data["london_housing_monthly_gbp"], Decimal)
+        self.assertIsInstance(form.cleaned_data["relocation_allowance_chf"], Decimal)
+        self.assertIsInstance(form.cleaned_data["moving_costs_gbp"], Decimal)
+        self.assertIsInstance(form.cleaned_data["temporary_housing_gbp"], Decimal)
+
+    def test_missing_salary_is_invalid_with_custom_message(self):
+        payload = self.valid_payload()
+        payload["annual_salary_chf"] = ""
+        form = AssignmentCostForm(data=payload)
+        self.assertFalse(form.is_valid())
+        self.assertIn("Enter the annual salary in CHF.", form.errors["annual_salary_chf"])
+
+    def test_negative_bonus_is_invalid(self):
+        payload = self.valid_payload()
+        payload["annual_bonus_chf"] = "-100"
+        form = AssignmentCostForm(data=payload)
+        self.assertFalse(form.is_valid())
+        self.assertIn("annual_bonus_chf", form.errors)
+
+    def test_zero_exchange_rate_is_invalid(self):
+        payload = self.valid_payload()
+        payload["exchange_rate_chf_per_gbp"] = "0"
+        form = AssignmentCostForm(data=payload)
+        self.assertFalse(form.is_valid())
+        self.assertIn("exchange_rate_chf_per_gbp", form.errors)
+
+    def test_unsupported_country_pair_raises_non_field_error(self):
+        payload = self.valid_payload()
+        payload["home_country"] = "GB"
+        payload["host_country"] = "CH"
+        form = AssignmentCostForm(data=payload)
+        self.assertFalse(form.is_valid())
+        self.assertIn(
+            "Only Switzerland to United Kingdom assignments are supported in this version.",
+            form.non_field_errors(),
+        )
+
+    def test_forty_digit_input_is_rejected(self):
+        payload = self.valid_payload()
+        payload["annual_salary_chf"] = "1" * 40
+        form = AssignmentCostForm(data=payload)
+        self.assertFalse(form.is_valid())
+        self.assertIn("annual_salary_chf", form.errors)
+
+    def test_conversion_function_produces_expected_benefits_and_inputs(self):
+        form = AssignmentCostForm(data=self.valid_payload())
+        self.assertTrue(form.is_valid(), form.errors)
+
+        inputs = cleaned_data_to_calculator_inputs(form.cleaned_data)
+        benefits_by_name = {item.name: item for item in inputs["benefits"]}
+
+        self.assertEqual(
+            benefits_by_name["Housing allowance"].annual_amount_gbp,
+            Decimal("36000.00"),
+        )
+        self.assertEqual(
+            benefits_by_name["Relocation cash allowance"].annual_amount_gbp,
+            Decimal("4545.45"),
+        )
+        self.assertEqual(inputs["salary_chf"], Decimal("150000.00"))
+        self.assertEqual(inputs["bonus_chf"], Decimal("20000.00"))
+        self.assertEqual(inputs["chf_per_gbp"], Decimal("1.1000"))
+        self.assertEqual(inputs["hypothetical_swiss_tax_chf"], Decimal("29578.00"))
