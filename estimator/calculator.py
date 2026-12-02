@@ -22,6 +22,7 @@ from .rules import (
     LIVING_ACCOMMODATION_SOURCE,
     RELOCATION_EXEMPTION_SOURCE,
     Source,
+    HS212_SOURCE,
 )
 
 PENNY = Decimal("0.01")
@@ -198,10 +199,8 @@ class CostTableRow:
     year_1_gbp: Decimal
     year_2_gbp: Decimal
     tag: str = ""
-    source: Source | None = None
+    sources: tuple[Source, ...] = ()
     note: str | None = None
-    secondary_source: Source | None = None
-
 
 @dataclass(frozen=True)
 class CostTableSection:
@@ -268,7 +267,7 @@ def build_cost_table_result(
                 year_1_gbp=home_pay_gbp,
                 year_2_gbp=home_pay_gbp,
                 tag="",
-                source=None,
+                sources=(),
             ),
         ),
     )
@@ -325,7 +324,7 @@ def build_cost_table_result(
                 year_1_gbp=cost_y1,
                 year_2_gbp=cost_y2,
                 tag=primary.tag,
-                source=primary.source,
+                sources=(primary.source,),
                 note=note,
             )
         )
@@ -364,15 +363,15 @@ def build_cost_table_result(
                 year_1_gbp=gross_up_y1,
                 year_2_gbp=gross_up_y2,
                 tag="",
-                source=PAYE72028_SOURCE,
-                secondary_source=PERSONAL_ALLOWANCE_SOURCE,
+                sources=(HS212_SOURCE, PAYE72028_SOURCE, PERSONAL_ALLOWANCE_SOURCE),
+                note="grossed up iteratively via PAYE72028. Includes Personal Allowance and tax bands."
             ),
             CostTableRow(
                 label="UK employer National Insurance",
                 year_1_gbp=Decimal("0"),
                 year_2_gbp=Decimal("0"),
                 tag="",
-                source=PDA1_SWITZERLAND_SOURCE,
+                sources=(PDA1_SWITZERLAND_SOURCE,),
                 note="not applicable: Swiss scheme under PDA1",
             ),
             CostTableRow(
@@ -380,7 +379,7 @@ def build_cost_table_result(
                 year_1_gbp=Decimal("0"),
                 year_2_gbp=Decimal("0"),
                 tag="",
-                source=NIM16455_SOURCE,
+                sources=(NIM16455_SOURCE,),
                 note="not applicable: Swiss scheme under PDA1",
             ),
             CostTableRow(
@@ -388,7 +387,7 @@ def build_cost_table_result(
                 year_1_gbp=swiss_social_sec_gbp,
                 year_2_gbp=swiss_social_sec_gbp,
                 tag="",
-                source=SWISS_SOCIAL_SECURITY_RATES_SOURCE,
+                sources=(SWISS_SOCIAL_SECURITY_RATES_SOURCE,),
             ),
         ),
     )
@@ -401,14 +400,14 @@ def build_cost_table_result(
                 year_1_gbp=-hypothetical_swiss_tax_gbp,
                 year_2_gbp=-hypothetical_swiss_tax_gbp,
                 tag="",
-                source=ESTV_CALCULATOR_SOURCE,
+                sources=(ESTV_CALCULATOR_SOURCE,),
             ),
             CostTableRow(
                 label="Hypothetical Swiss social security",
                 year_1_gbp=-swiss_social_sec_gbp,
                 year_2_gbp=-swiss_social_sec_gbp,
                 tag="",
-                source=SWISS_SOCIAL_SECURITY_RATES_SOURCE,
+                sources=(SWISS_SOCIAL_SECURITY_RATES_SOURCE,),
             ),
         ),
     )
@@ -440,7 +439,7 @@ def build_cost_table_result(
         "CHF amounts are converted to GBP at the provided exchange rate and rounded half-up to the nearest penny.",
         "UK employer NI and Class 1A NI are £0 under PDA1 coverage by the Swiss social security scheme.",
         "The real Swiss employee contributions paid under the PDA1 equal the hypothetical deduction, so they cancel.",
-        "The Swiss tax is entered from the ESTV calculator; re-run it if salary or bonus changes",
+        "The Swiss tax is entered from the ESTV calculator; re-run it if salary or bonus changes.",
     )
     return CostTableResult(
         sections=sections,

@@ -37,7 +37,7 @@ SENIOR_WORKER_DOCS_SOURCE = ImmigrationSource(
 )
 IMMIGRATION_HEALTH_SURCHARGE_SOURCE = ImmigrationSource(
     label="GOV.UK: Pay for UK healthcare as part of your immigration application, How much you have to pay",
-    url="https://www.gov.uk/healthcare-immigration-application",
+    url="https://www.gov.uk/healthcare-immigration-application/how-much-pay",
 )
 VISITING_EU_EEA_SWISS_SOURCE = ImmigrationSource(
     label="GOV.UK: Visiting the UK as an EU, EEA or Swiss citizen",

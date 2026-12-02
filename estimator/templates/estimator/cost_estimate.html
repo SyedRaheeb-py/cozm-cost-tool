@@ -64,14 +64,11 @@
                             </td>
                             <td class="num">{{ row.year_1_gbp|floatformat:"2g" }}</td>
                             <td class="num">{{ row.year_2_gbp|floatformat:"2g" }}</td>
+                            
                             <td>
-                                {% if row.source %}
-                                    <a href="{{ row.source.url }}" target="_blank" rel="noopener">{{ row.source.label }}</a>
-                                    {% if row.secondary_source %}
-                                        <br>
-                                        <a href="{{ row.secondary_source.url }}" target="_blank" rel="noopener">{{ row.secondary_source.label }}</a>
-                                    {% endif %}
-                                {% endif %}
+                                {% for source in row.sources %}
+                                    <a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.label }}</a>{% if not forloop.last %},{% endif %}
+                                {% endfor %}
                             </td>
                         </tr>
                     {% endfor %}
