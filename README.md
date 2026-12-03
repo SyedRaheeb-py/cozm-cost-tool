@@ -51,3 +51,7 @@ When a user submits the cost estimate form, Django routes the request to the cos
 ## Use of AI
 
 I used Claude to research and verify UK and Swiss tax and immigration rules against official sources, explain Django and tax concepts while I was learning, plan the implementation steps, and review my code in words. Whenever Claude pointed out a bug or edge case, I fixed it myself.
+
+## Video Walkthrough
+
+https://www.loom.com/share/51bc5fa060084ea68a5151469720d99e
