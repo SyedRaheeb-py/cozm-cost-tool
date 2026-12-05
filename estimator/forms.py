@@ -86,7 +86,7 @@ class AssignmentCostForm(forms.Form):
         help_text=format_html(
             'From the <a href="{}" target="_blank" rel="noopener noreferrer">ESTV calculator</a>; '
             "re-run it if salary or bonus changes",
-            ESTV_CALCULATOR_SOURCE,
+            ESTV_CALCULATOR_SOURCE.url,
         ),
         error_messages={
             "required": "Enter the hypothetical Swiss income tax in CHF (or 0).",
