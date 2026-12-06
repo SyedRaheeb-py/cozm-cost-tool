@@ -2,102 +2,250 @@
 {% block title %}Cost Estimate - UK / Swiss Assignment Estimator{% endblock %}
 
 {% block content %}
-    <h1>UK / Swiss Assignment Cost Estimate</h1>
-    <form method="post" novalidate>
-        {% csrf_token %}
-        {% if form.non_field_errors %}
-            <ul class="errorlist">
-                {% for error in form.non_field_errors %}
-                    <li>{{ error }}</li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-        
-        {% for field in form %}
-            <div class="field-row">
-                {{ field.label_tag }}
-                {{ field }}
-                {% if field.help_text %}
-                    <span class="help-text">{{ field.help_text }}</span>
-                {% endif %}
-                {% if field.errors %}
-                    <ul class="errorlist">
-                        {% for error in field.errors %}
-                            <li>{{ error }}</li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-            </div>
-        {% endfor %}
-        <button type="submit">Calculate</button>
-    </form>
-    
     {% if result %}
-        <h2>Cost Breakdown</h2>
-        <table class="cost-table">
-            <thead>
-                <tr>
-                    <th>Line item</th>
-                    <th>Tag</th>
-                    <th class="num">Year 1 (£)</th>
-                    <th class="num">Year 2 (£)</th>
-                    <th>Source</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for section in result.sections %}
-                    <tr class="section-heading">
-                        <td colspan="5">{{ section.title }}</td>
-                    </tr>
-                    {% for row in section.rows %}
-                        <tr>
-                            <td>
-                                {{ row.label }}
-                                {% if row.note %}
-                                    <span class="row-note">{{ row.note }}</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if row.tag %}
-                                    <span class="tag">{{ row.tag }}</span>
-                                {% endif %}
-                            </td>
-                            <td class="num">{{ row.year_1_gbp|floatformat:"2g" }}</td>
-                            <td class="num">{{ row.year_2_gbp|floatformat:"2g" }}</td>
-                            
-                            <td>
-                                {% for source in row.sources %}
-                                    <a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.label }}</a>{% if not forloop.last %},{% endif %}
-                                {% endfor %}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                {% endfor %}
-
-                <tr class="total-row">
-                    <td colspan="2">Year total</td>
-                    <td class="num">{{ result.year_1_total_gbp|floatformat:"2g" }}</td>
-                    <td class="num">{{ result.year_2_total_gbp|floatformat:"2g" }}</td>
-                    <td></td>
-                </tr>
-                <tr class="total-row">
-                    <td colspan="2">2-year total</td>
-                    <td class="num" colspan="2">{{ result.two_year_total_gbp|floatformat:"2g" }}</td>
-                    <td></td>
-                </tr>
-                <tr class="total-row">
-                    <td colspan="2">Multiple of home pay</td>
-                    <td class="num" colspan="2">{{ result.multiple_of_home_pay|floatformat:"2g" }}x</td>
-                    <td></td>
-                </tr>
-            </tbody>
-        </table>
-
-        <h3>Assumptions</h3>
-        <ul>
-            {% for assumption in result.assumptions %}
-                <li>{{ assumption }}</li>
-            {% endfor %}
-        </ul>
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card app-card h-100">
+                    <div class="card-body">
+                        <div class="app-kpi-label">Year 1 cost</div>
+                        <div class="app-kpi-value">&pound;{{ result.year_1_total_gbp|floatformat:"2g" }}</div>
+                        <div class="app-kpi-note">Incl. relocation</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card app-card h-100">
+                    <div class="card-body">
+                        <div class="app-kpi-label">Year 2 cost</div>
+                        <div class="app-kpi-value">&pound;{{ result.year_2_total_gbp|floatformat:"2g" }}</div>
+                        <div class="app-kpi-note">Housing only</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card app-card h-100">
+                    <div class="card-body">
+                        <div class="app-kpi-label">Two-year total</div>
+                        <div class="app-kpi-value">&pound;{{ result.two_year_total_gbp|floatformat:"2g" }}</div>
+                        <div class="app-kpi-note">Employer cost</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card app-card h-100">
+                    <div class="card-body">
+                        <div class="app-kpi-label">Multiple of home pay</div>
+                        <div class="app-kpi-value">{{ result.multiple_of_home_pay|floatformat:"2g" }}x</div>
+                        <div class="app-kpi-note">vs &pound;{{ result.two_year_home_pay_gbp|floatformat:"2g" }} at home</div>
+                    </div>
+                </div>
+            </div>
+        </div>
     {% endif %}
+    <div class="row g-3 align-items-start">
+        <div class="col-lg-4">
+            <div class="card app-card">
+                <div class="card-body">
+                    <h2 class="h5 fw-bold mb-3">Assignment inputs</h2>
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger py-2 small" role="alert">
+                                {% for error in form.non_field_errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        
+                        <div class="app-group-heading">Move</div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label for="{{ form.home_country.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.home_country.label }}</label>
+                                {{ form.home_country }}
+                                {% if form.home_country.help_text %}<div class="form-text small">{{ form.home_country.help_text }}</div>{% endif %}
+                                {% for error in form.home_country.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-6">
+                                <label for="{{ form.host_country.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.host_country.label }}</label>
+                                {{ form.host_country }}
+                                {% if form.host_country.help_text %}<div class="form-text small">{{ form.host_country.help_text }}</div>{% endif %}
+                                {% for error in form.host_country.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="app-group-heading">Pay</div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label for="{{ form.annual_salary_chf.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.annual_salary_chf.label }}</label>
+                                <div class="input-group">
+                                    {{ form.annual_salary_chf }}
+                                    <span class="input-group-text">CHF</span>
+                                </div>
+                                {% if form.annual_salary_chf.help_text %}<div class="form-text small">{{ form.annual_salary_chf.help_text }}</div>{% endif %}
+                                {% for error in form.annual_salary_chf.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-6">
+                                <label for="{{ form.annual_bonus_chf.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.annual_bonus_chf.label }}</label>
+                                <div class="input-group">
+                                    {{ form.annual_bonus_chf }}
+                                    <span class="input-group-text">CHF</span>
+                                </div>
+                                {% if form.annual_bonus_chf.help_text %}<div class="form-text small">{{ form.annual_bonus_chf.help_text }}</div>{% endif %}
+                                {% for error in form.annual_bonus_chf.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label for="{{ form.exchange_rate_chf_per_gbp.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.exchange_rate_chf_per_gbp.label }}</label>
+                                <div class="input-group">
+                                    {{ form.exchange_rate_chf_per_gbp }}
+                                    <span class="input-group-text">CHF/&pound;</span>
+                                </div>
+                                {% if form.exchange_rate_chf_per_gbp.help_text %}<div class="form-text small">{{ form.exchange_rate_chf_per_gbp.help_text }}</div>{% endif %}
+                                {% for error in form.exchange_rate_chf_per_gbp.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-6">
+                                <label for="{{ form.hypothetical_swiss_tax_chf.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.hypothetical_swiss_tax_chf.label }}</label>
+                                <div class="input-group">
+                                    {{ form.hypothetical_swiss_tax_chf }}
+                                    <span class="input-group-text">CHF</span>
+                                </div>
+                                {% if form.hypothetical_swiss_tax_chf.help_text %}<div class="form-text small">{{ form.hypothetical_swiss_tax_chf.help_text }}</div>{% endif %}
+                                {% for error in form.hypothetical_swiss_tax_chf.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="app-group-heading">Benefits</div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label for="{{ form.london_housing_monthly_gbp.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.london_housing_monthly_gbp.label }}</label>
+                                <div class="input-group">
+                                    {{ form.london_housing_monthly_gbp }}
+                                    <span class="input-group-text">&pound;</span>
+                                </div>
+                                {% if form.london_housing_monthly_gbp.help_text %}<div class="form-text small">{{ form.london_housing_monthly_gbp.help_text }}</div>{% endif %}
+                                {% for error in form.london_housing_monthly_gbp.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-6">
+                                <label for="{{ form.relocation_allowance_chf.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.relocation_allowance_chf.label }}</label>
+                                <div class="input-group">
+                                    {{ form.relocation_allowance_chf }}
+                                    <span class="input-group-text">CHF</span>
+                                </div>
+                                {% if form.relocation_allowance_chf.help_text %}<div class="form-text small">{{ form.relocation_allowance_chf.help_text }}</div>{% endif %}
+                                {% for error in form.relocation_allowance_chf.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label for="{{ form.moving_costs_gbp.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.moving_costs_gbp.label }}</label>
+                                <div class="input-group">
+                                    {{ form.moving_costs_gbp }}
+                                    <span class="input-group-text">&pound;</span>
+                                </div>
+                                {% if form.moving_costs_gbp.help_text %}<div class="form-text small">{{ form.moving_costs_gbp.help_text }}</div>{% endif %}
+                                {% for error in form.moving_costs_gbp.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="col-6">
+                                <label for="{{ form.temporary_housing_gbp.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.temporary_housing_gbp.label }}</label>
+                                <div class="input-group">
+                                    {{ form.temporary_housing_gbp }}
+                                    <span class="input-group-text">&pound;</span>
+                                </div>
+                                {% if form.temporary_housing_gbp.help_text %}<div class="form-text small">{{ form.temporary_housing_gbp.help_text }}</div>{% endif %}
+                                {% for error in form.temporary_housing_gbp.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn app-btn-teal w-100">Calculate</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card app-card">
+                <div class="card-body">
+                    <h2 class="h5 fw-bold mb-3">Cost breakdown</h2>
+
+                    {% if result %}
+                        <div class="table-responsive">
+                            <table class="table align-middle cost-table mb-4">
+                                <thead>
+                                    <tr>
+                                        <th>Line item</th>
+                                        <th>Tag</th>
+                                        <th class="text-end">Year 1 (£)</th>
+                                        <th class="text-end">Year 2 (£)</th>
+                                        <th>Source</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for section in result.sections %}
+                                        <tr class="app-section-row">
+                                            <td colspan="5">{{ section.title }}</td>
+                                        </tr>
+                                        {% for row in section.rows %}
+                                            <tr>
+                                                <td>
+                                                    <div>{{ row.label }}</div>
+                                                    {% if row.note %}
+                                                        <div class="app-row-note">{{ row.note }}</div>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if row.tag %}
+                                                        <span class="badge rounded-pill {{ row.tag_css_class }}">{{ row.tag }}</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="text-end">{{ row.year_1_gbp|floatformat:"2g" }}</td>
+                                                <td class="text-end">{{ row.year_2_gbp|floatformat:"2g" }}</td>
+                                                <td>
+                                                    {% for source in row.sources %}
+                                                        <a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.label }}</a>{% if not forloop.last %},{% endif %}
+                                                    {% endfor %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    {% endfor %}
+
+                                    <tr class="total-row fw-bold">
+                                        <td colspan="2">Year total</td>
+                                        <td class="text-end">{{ result.year_1_total_gbp|floatformat:"2g" }}</td>
+                                        <td class="text-end">{{ result.year_2_total_gbp|floatformat:"2g" }}</td>
+                                        <td></td>
+                                    </tr>
+                                    <tr class="total-row fw-bold">
+                                        <td colspan="2">2-year total</td>
+                                        <td class="text-end" colspan="2">{{ result.two_year_total_gbp|floatformat:"2g" }}</td>
+                                        <td></td>
+                                    </tr>
+                                    <tr class="total-row fw-bold">
+                                        <td colspan="2">Multiple of home pay</td>
+                                        <td class="text-end" colspan="2">{{ result.multiple_of_home_pay|floatformat:"2g" }}</td>
+                                        <td></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <details class="app-assumptions">
+                            <summary class="fw-semibold">Assumptions ({{ result.assumptions|length }})</summary>
+                            <ul class="mt-2 mb-0 small">
+                                {% for assumption in result.assumptions %}
+                                    <li>{{ assumption }}</li>
+                                {% endfor %}
+                            </ul>
+                        </details>
+                    {% else %}
+                        <p class="text-muted mb-0">Enter the inputs and press Calculate</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+    </div>
 {% endblock %}

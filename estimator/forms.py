@@ -29,6 +29,7 @@ class AssignmentCostForm(forms.Form):
         initial="CH",
         help_text="Where the employee is employed and paid today",
         error_messages={"required": "Select the home country"},
+        widget=forms.Select(attrs={"class": "form-select"}),
     )
     host_country = forms.ChoiceField(
         label="Host country",
@@ -36,9 +37,10 @@ class AssignmentCostForm(forms.Form):
         initial="GB",
         help_text="Where the assignment takes place",
         error_messages={"required": "Select the host country"},
+        widget=forms.Select(attrs={"class": "form-select"}),
     )
     annual_salary_chf = forms.DecimalField(
-        label="Annual salary (CHF)",
+        label="Annual salary",
         initial=Decimal("150000.00"),
         max_digits=AMOUNT_MAX_DIGITS,
         decimal_places=AMOUNT_DECIMAL_PLACE,
@@ -49,9 +51,10 @@ class AssignmentCostForm(forms.Form):
             "invalid": "Enter a valid annual salary in CHF.",
             "max_digits": "Enter a realistic annual salary in CHF.",
         },
+        widget=forms.NumberInput(attrs={"class": "form-control", "step": "any"}),
     )
     annual_bonus_chf = forms.DecimalField(
-        label="Annual bonus (CHF)",
+        label="Annual bonus",
         initial=Decimal("20000.00"),
         max_digits=AMOUNT_MAX_DIGITS,
         decimal_places=AMOUNT_DECIMAL_PLACE,
@@ -63,9 +66,10 @@ class AssignmentCostForm(forms.Form):
             "min_value": "Annual bonus cannot be negative.",
             "max_digits": "Enter a realistic annual bonus in CHF.",
         },
+        widget=forms.NumberInput(attrs={"class": "form-control", "step": "any"}),
     )
     exchange_rate_chf_per_gbp = forms.DecimalField(
-        label="Exchange rate (CHF per £1)",
+        label="Exchange rate",
         initial=Decimal("1.1000"),
         max_digits=RATE_MAX_DIGITS,
         decimal_places=RATE_DECIMAL_PLACES,
@@ -76,9 +80,10 @@ class AssignmentCostForm(forms.Form):
             "invalid": "Enter a valid positive exchange rate.",
             "max_digits": "Enter a realistic exchange rate.",
         },
+        widget=forms.NumberInput(attrs={"class": "form-control", "step": "any"}),
     )
     hypothetical_swiss_tax_chf = forms.DecimalField(
-        label="Hypothetical Swiss income tax (CHF)",
+        label="Hypothetical Swiss income tax",
         initial=Decimal("29578.00"),
         max_digits=AMOUNT_MAX_DIGITS,
         decimal_places=AMOUNT_DECIMAL_PLACE,
@@ -94,9 +99,10 @@ class AssignmentCostForm(forms.Form):
             "min_value": "Hypothetical Swiss income tax cannot be negative.",
             "max_digits": "Enter a realistic hypothetical Swiss income tax amount.",
         },
+        widget=forms.NumberInput(attrs={"class": "form-control", "step": "any"}),
     )
     london_housing_monthly_gbp = forms.DecimalField(
-        label="London housing (£ per month)",
+        label="London housing",
         initial=Decimal("3000.00"),
         max_digits=AMOUNT_MAX_DIGITS,
         decimal_places=AMOUNT_DECIMAL_PLACE,
@@ -108,9 +114,10 @@ class AssignmentCostForm(forms.Form):
             "min_value": "Monthly housing cost cannot be negative.",
             "max_digits": "Enter a realistic monthly housing cost.",
         },
+        widget=forms.NumberInput(attrs={"class":"form-control", "step": "any"}),
     )
     relocation_allowance_chf = forms.DecimalField(
-        label="Relocation allowance (CHF)",
+        label="Relocation allowance",
         initial=Decimal("5000.00"),
         max_digits=AMOUNT_MAX_DIGITS,
         decimal_places=AMOUNT_DECIMAL_PLACE,
@@ -122,9 +129,10 @@ class AssignmentCostForm(forms.Form):
             "min_value": "Relocation allowance cannot be negative.",
             "max_digits": "Enter a realistic relocation allowance.",
         },
+        widget=forms.NumberInput(attrs={"class": "form-control", "step": "any"}),
     )
     moving_costs_gbp = forms.DecimalField(
-        label="Moving costs (£)",
+        label="Moving costs",
         initial=Decimal("6000.00"),
         max_digits=AMOUNT_MAX_DIGITS,
         decimal_places=AMOUNT_DECIMAL_PLACE,
@@ -136,9 +144,10 @@ class AssignmentCostForm(forms.Form):
             "min_value": "Moving costs cannot be negative.",
             "max_digits": "Enter a realistic moving costs amount.",
         },
+        widget=forms.NumberInput(attrs={"class": "form-control", "step": "any"}),
     )
     temporary_housing_gbp = forms.DecimalField(
-        label="Temporary housing (£)",
+        label="Temporary housing",
         initial=Decimal("4000.00"),
         max_digits=AMOUNT_MAX_DIGITS,
         decimal_places=AMOUNT_DECIMAL_PLACE,
@@ -150,6 +159,7 @@ class AssignmentCostForm(forms.Form):
             "min_value": "Temporary housing cost cannot be negative.",
             "max_digits": "Enter a realistic temporary housing cost.",
         },
+        widget=forms.NumberInput(attrs={"class": "form-control", "step": "any"}),
     )
 
     def clean(self) -> dict:

@@ -76,3 +76,92 @@ body {
 .app-voice-btn:hover {
     filter: brightness(1.08);
 }
+
+.app-group-heading {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--cozm-teal);
+    margin-bottom: 0.5rem;
+}
+
+.app-btn-teal {
+    background-color: var(--cozm-teal);
+    border-color: var(--cozm-teal);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.app-btn-teal:hover,
+.app-btn-teal:focus {
+    background-color: #3597a3;
+    border-color: #3597a3;
+    color: #ffffff;
+}
+
+.app-card {
+    background-color: #ffffff;
+    border: 1px solid rgba(24,28,49,0.08);
+    border-radius: 12px;
+    box-shadow: 0 4px 18px rgba(24, 28, 49, 0.05);
+}
+
+.app-kpi-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--cozm-muted-txt);
+    margin-bottom: 0.25rem;
+}
+
+.app-kpi-value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--cozm-navy);
+    line-height: 1.2;
+}
+
+.app-kpi-note {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--cozm-teal);
+    margin-top: 0.25rem;
+}
+
+.app-section-row td {
+    background-color: var(--cozm-light-blue);
+    color: var(--cozm-navy);
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.app-row-note {
+    font-size: 0.78rem;
+    color: var(--cozm-muted-txt);
+    margin-top: 0.15rem;
+}
+
+.app-tag-cash {
+    background-color: rgba(224, 122, 95, 0.16);
+    color: #b84a2d;
+    font-weight: 600;
+}
+
+.app-tag-bik {
+    background-color: rgba(217, 155, 38, 0.18);
+    color: #8f6209;
+    font-weight: 600;
+}
+
+.app-tag-exempt {
+    background-color: rgba(64, 174, 188, 0.16);
+    color: #237680;
+    font-weight: 600;
+}
+
+.app-assumptions summary {
+    cursor: pointer;
+    color: var(--cozm-slate);
+}

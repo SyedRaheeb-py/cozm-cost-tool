@@ -201,6 +201,14 @@ class CostTableRow:
     tag: str = ""
     sources: tuple[Source, ...] = ()
     note: str | None = None
+    
+    @property
+    def tag_css_class(self) -> str:
+        if self.tag == "taxable cash":
+            return "app-tag-cash"
+        if self.tag == "taxable benefit in kind":
+            return "app-tag-bik"
+        return "app-tag-exempt"
 
 @dataclass(frozen=True)
 class CostTableSection:
@@ -223,6 +231,7 @@ class CostTableResult:
     assumptions: tuple[str, ...]
     year_1_gross_up_tax_gbp: Decimal
     year_2_gross_up_tax_gbp: Decimal
+    two_year_home_pay_gbp: Decimal
 
 def _section_total_for_year(section: CostTableSection, year: int) -> Decimal:
     """
@@ -450,4 +459,5 @@ def build_cost_table_result(
         assumptions=assumptions,
         year_1_gross_up_tax_gbp=gross_up_y1,
         year_2_gross_up_tax_gbp=gross_up_y2,
+        two_year_home_pay_gbp=two_years_home_pay,
     )
