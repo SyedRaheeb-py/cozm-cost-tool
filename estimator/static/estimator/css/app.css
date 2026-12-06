@@ -16,3 +16,63 @@ body {
     background-color: var(--cozm-page-bg);
     color: var(--cozm-navy);
 }
+
+.app-header {
+    background: linear-gradient(125deg, var(--cozm-navy) 0%, var(--cozm-deep-navy) 72%, var(--cozm-teal) 100%);
+    color: #ffffff;
+}
+
+.app-header-subtitle {
+    font-size: 0.875rem;
+    color: rgba(255,255,255,0.7);
+}
+
+.app-status-pill {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+    font-weight: 600;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.app-tab {
+    display: inline-block;
+    padding: 0.55rem 1.15rem;
+    border-radius: 8px 8px 0 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: rgba(255,255,255,0.82);
+    background-color: transparent;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.app-tab:hover {
+    color: #ffffff;
+    background-color: rgba(255,255,255,0.08);
+}
+
+.app-tab.active {
+    background-color: var(--cozm-page-bg);
+    color: var(--cozm-navy);
+    font-weight: 600;
+}
+
+.app-voice-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.95rem;
+    border: none;
+    border-radius: 999px;
+    background-color: var(--cozm-voice-grey);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    line-height: 1.2;
+}
+
+.app-voice-btn:hover {
+    filter: brightness(1.08);
+}
