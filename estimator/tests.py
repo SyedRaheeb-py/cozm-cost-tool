@@ -4,7 +4,7 @@ from django.urls import reverse
 
 from .calculator import calculate_uk_income_tax, calculate_personal_allowance, chf_to_gbp, calculate_swiss_social_security, evaluate_benefits, BenefitItem, GrossUpConvergenceError, calculate_uk_tax_gross_up, PENNY, build_cost_table_result
 from .forms import AssignmentCostForm, cleaned_data_to_calculator_inputs
-from .immigration import IMMIGRATION_ANSWERS, IMMIGRATION_COST_LINES, IMMIGRATION_COST_TOTAL_GBP
+from .immigration import IMMIGRATION_COST_LINES, IMMIGRATION_COST_TOTAL_GBP, IMMIGRATION_ROUTES
 from .rules import Source
 
 class UkIncomeTaxTests(SimpleTestCase):
@@ -364,24 +364,52 @@ class ViewAndUrlTests(SimpleTestCase):
 
 class ImmigrationTabTests(SimpleTestCase):
 
-    def test_get_immigration_returns_200_and_key_terms(self):
+    def test_get_immigration_returns_200_and_all_route_names(self):
         self.assertEqual(IMMIGRATION_COST_TOTAL_GBP, Decimal("6591.50"))
         response = self.client.get(reverse("estimator:immigration"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Senior or Specialist Worker")
-        self.assertContains(response, "electronic travel authorisation")
+        for route in IMMIGRATION_ROUTES:
+            self.assertContains(response, route.name)
         self.assertContains(response, "passport")
+        self.assertContains(response, "ETA")
         self.assertContains(response, "6,591.50")
 
-    def test_every_immigration_answer_has_gov_uk_sources(self):
-        self.assertEqual(len(IMMIGRATION_ANSWERS), 5)
-        for answer in IMMIGRATION_ANSWERS:
-            self.assertGreaterEqual(len(answer.sources), 1)
-            for source in answer.sources:
-                self.assertTrue(source.url.startswith("https://www.gov.uk/"))
+    def test_exactly_one_recommended_route_and_all_criteria_cited(self):
+        recommended_count = sum(1 for route in IMMIGRATION_ROUTES if route.recommended)
+        self.assertEqual(recommended_count, 1)
+
+        total_criteria = 0
+        total_timeline_sources = 0
+        for route in IMMIGRATION_ROUTES:
+            for criterion in route.criteria:
+                self.assertTrue(criterion.source.highlight.strip())
+                self.assertTrue(criterion.source.url.startswith("https://www.gov.uk/"))
+                self.assertIn("#:~:text=", criterion.source.cited_url)
+                total_criteria += 1
+
+            for step in route.timeline:
+                if step.source is not None:
+                    self.assertTrue(step.source.highlight.strip())
+                    self.assertTrue(step.source.url.startswith("https://www.gov.uk/"))
+                    self.assertIn("#:~:text=", step.source.cited_url)
+                    total_timeline_sources += 1
+
+        self.assertGreater(total_criteria, 0)
+        self.assertGreater(total_timeline_sources, 0)
+
         self.assertGreaterEqual(len(IMMIGRATION_COST_LINES), 1)
+        
         for line in IMMIGRATION_COST_LINES:
-            self.assertTrue(line.source.url.startswith("https://www.gov.uk/"))
+            self.assertGreaterEqual(len(line.source), 1)
+            for source in line.source:
+                self.assertTrue(source.highlight.strip())
+                self.assertIn("#:~:text=", source.cited_url)
+                self.assertTrue(
+                    source.url.startswith("https://www.gov.uk/")
+                    or source.url.startswith("https://www.legislation.gov.uk/")
+                )
+
+    
 
 class ScrollToTextCitationTests(SimpleTestCase):
 

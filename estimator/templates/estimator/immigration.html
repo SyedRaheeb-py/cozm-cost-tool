@@ -3,54 +3,181 @@
 {% block title %}Immigration - UK / Swiss Assignment Estimator{% endblock %}
 
 {% block content %}
-    <h1>Immigration</h1>
-    {% for answer in answers %}
-        <section class="immigration-answer">
-            <h2>{{ answer.heading }}</h2>
-            <p>{{ answer.body }}</p>
-            <ul>
-                {% for source in answer.sources %}
-                    <li>
-                        <a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.label }}</a>
-                    </li>
-                {% endfor %}
-            </ul>
-        </section>
-    {% endfor %}
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline mb-3 gap-2">
+        <div>
+            <h1 class="h4 fw-bold mb-1">Immigration</h1>
+            <div class="text-muted small">Routes for this move, with eligibility, timeline and cost</div>
+        </div>
+        <div class="text-muted small">Every figure links to its official source, with the exact text highlighted</div>
+    </div>
 
-    <h2>Immigration Costs (2 Years)</h2>
-    <table class="cost-table">
-        <thead>
-            <tr>
-                <th>Item</th>
-                <th>Who pays</th>
-                <th class="num">Cost (£)</th>
-                <th>Source</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for line in cost_lines %}
-                <tr>
-                    <td>{{ line.item }}</td>
-                    <td>{{ line.who_pays }}</td>
-                    <td class="num">{{ line.amount_gbp|floatformat:"2g" }}</td>
-                    <td>
-                        <a href="{{ line.source.url }}" target="_blank" rel="noopener">{{ line.source.label }}</a>
-                    </td>
-                </tr>
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card app-card h-100">
+                <div class="card-body">
+                    <div class="app-kpi-label">Recommended route</div>
+                    <div class="app-kpi-value">Senior or Specialist Worker</div>
+                    <div class="app-kpi-note">Global Business Mobility</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card app-card h-100">
+                <div class="card-body">
+                    <div class="app-kpi-label">Immigration cost</div>
+                    <div class="app-kpi-value">&pound;{{ cost_total_gbp|floatformat:"2g" }}</div>
+                    <div class="app-kpi-note">+&pound;1,682 if no sponsor licence</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card app-card h-100">
+                <div class="card-body">
+                    <div class="app-kpi-label">Typical decision</div>
+                    <div class="app-kpi-value">~3 weeks</div>
+                    <div class="app-kpi-note">Applying from outside the UK</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card app-card h-100">
+                <div class="card-body">
+                    <div class="app-kpi-label">Apply from</div>
+                    <div class="app-kpi-value">6 Jan 2026</div>
+                    <div class="app-kpi-note">3 months before the 6 Apr start</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 align-items-start">
+        <div class="col-lg-7">
+            <div class="card app-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                        <div>
+                            <h2 class="h5 fw-bold mb-1">{{ recommended_route.name }}</h2>
+                            <div class="text-muted small">{{ recommended_route.summary }}</div>
+                        </div>
+                        <span class="badge rounded-pill app-status-eligible">Eligible &middot; recommended</span>
+                    </div>
+
+                    <div class="app-group-heading">Eligibility</div>
+                    <ul class="list-unstyled mb-4">
+                        {% for criterion in recommended_route.criteria %}
+                            {% include "estimator/criterion_item.html" with criterion=criterion %}
+                        {% endfor %}
+                    </ul>
+
+                    <div class="app-group-heading">Timeline</div>
+                    <div class="mb-4">
+                        {% for step in recommended_route.timeline %}
+                            <div class="d-flex align-items-start gap-2 mb-2">
+                                <span class="app-step-badge mt-1">{{ forloop.counter }}</span>
+                                <div class="small">
+                                    <div class="fw-semibold">{{ step.title }}</div>
+                                    <div class="text-muted">{{ step.detail }}</div>
+                                    {% if step.source %}
+                                        <a href="{{ step.source.cited_url }}"
+                                            target="_blank"
+                                            rel="noopener"
+                                            title="Opens the official page with this text highlighted"
+                                            class="text-decoration-none">{{ step.source.label }} &middot; <mark class="app-cite-mark">{{ step.source.highlight }}</mark> &nearr;</a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="app-group-heading">Costs</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0 small">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Who pays</th>
+                                    <th class="text-end">Cost (&pound;)</th>
+                                    <th>Source</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for line in cost_lines %}
+                                    <tr>
+                                        <td>{{ line.item }}</td>
+                                        <td class="text-muted">{{ line.who_pays }}</td>
+                                        <td class="text-end">{{ line.amount_gbp|floatformat:"2g" }}</td>
+                                        <td>
+                                            {% for source in line.source %}
+                                                <div class="{% if not forloop.last %}mb-1{% endif %}">
+                                                    <a href="{{ source.cited_url }}"
+                                                    target="_blank"
+                                                    rel="noopener"
+                                                    title="Opens the official page with this text highlighted"
+                                                    class="text-decoration-none">{{ source.label }} &middot; <mark class="app-cite-mark">{{ source.highlight }}</mark> &nearr;</a>
+                                                </div>
+                                            {% endfor %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                <tr class="fw-bold">
+                                    <td colspan="2">Total</td>
+                                    <td class="text-end">&pound;{{ cost_total_gbp|floatformat:"2g" }}</td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            {% for route in other_routes %}
+                <div class="card app-card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <h2 class="h6 fw-bold mb-0">{{ route.name }}</h2>
+                            {% if route.status == "possible" %}
+                                <span class="badge rounded-pill app-status-possible">Possible, not ideal</span>
+                            {% elif route.status == "not eligible" %}
+                                <span class="badge rounded-pill app-status-ineligible">Not eligible</span>
+                            {% elif route.status == "short trips only" %}
+                                <span class="badge rounded-pill app-status-short">Short trips only</span>
+                            {% else %}
+                                <span class="badge rounded-pill app-status-eligible">{{ route.status }}</span>
+                            {% endif %}
+                        </div>
+
+                        <p class="text-muted small mb-2">{{ route.summary }}</p>
+
+                        {% if route.reason_not_eligible %}
+                            <p class="small fw-semibold mb-2">{{ route.reason_not_eligible }}</p>
+                        {% endif %}
+
+                        {% if route.criteria %}
+                            <ul class="list-unstyled mb-0 small">
+                                {% for criterion in route.criteria %}
+                                    {% include "estimator/criterion_item.html" with criterion=criterion %}
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
+                </div>
             {% endfor %}
-            <tr class="total-row">
-                <td colspan="2">Total</td>
-                <td class="num">{{ cost_total_gbp|floatformat:"2g" }}</td>
-                <td></td>
-            </tr>
-        </tbody>
-    </table>
-
-    <h2>Assumptions</h2>
-    <ul>
-        {% for assumption in assumptions %}
-            <li>{{ assumption }}</li>
-        {% endfor %}
-    </ul>
+        </div>
+    </div>
+    {% if assumptions %}
+        <div class="card app-card mt-3">
+            <div class="card-body">
+                <details class="app-assumptions">
+                    <summary class="fw-semibold">Assumptions ({{ assumptions|length }})</summary>
+                    <ul class="mt-2 mb-0 small">
+                        {% for assumption in assumptions %}
+                            <li>{{ assumption }}</li>
+                        {% endfor %}
+                    </ul>
+                </details>
+            </div>
+        </div>
+    {% endif %}
 {% endblock %}

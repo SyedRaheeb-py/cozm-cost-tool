@@ -1,0 +1,17 @@
+<li class="mb-2 small">
+    {% if criterion.met == "true" %}
+        <span class="text-success fw-bold me-1">&check;</span>
+    {% elif criterion.met == "false" %}
+        <span class="text-danger fw-bold me-1">&times;</span>
+    {% elif criterion.met == "info" %}
+        <span class="text-info fw-bold me-1">i</span>
+    {% else %}
+        <span class="text-muted fw-bold me-1">?</span>
+    {% endif %}
+    <span>{{ criterion.text }}</span>
+    <a href="{{ criterion.source.cited_url }}"
+    target="_blank"
+    rel="noopener"
+    title="Opens the official page with this text highlighted"
+    class="ms-1 text-decoration-none">{{ criterion.source.label }} &middot; <mark class="app-cite-mark">{{ criterion.source.highlight }}</mark> &nearr;</a>
+</li>

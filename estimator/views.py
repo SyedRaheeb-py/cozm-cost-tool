@@ -3,7 +3,7 @@ from django.http import HttpRequest, HttpResponse
 
 from .calculator import GrossUpConvergenceError, build_cost_table_result
 from .forms import AssignmentCostForm, cleaned_data_to_calculator_inputs
-from .immigration import IMMIGRATION_ANSWERS, IMMIGRATION_ASSUMPTIONS, IMMIGRATION_COST_LINES, IMMIGRATION_COST_TOTAL_GBP
+from .immigration import IMMIGRATION_ASSUMPTIONS, IMMIGRATION_COST_LINES, IMMIGRATION_COST_TOTAL_GBP, IMMIGRATION_ROUTES
 
 def cost_estimate_view(request: HttpRequest) -> HttpResponse:
     result = None
@@ -31,12 +31,22 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
     )
 
 def immigration_view(request: HttpRequest) -> HttpResponse:
+    recommended_route = next(
+        (route for route in IMMIGRATION_ROUTES if route.recommended),
+        IMMIGRATION_ROUTES[0],
+    )
+    other_routes = tuple(
+        route for route in IMMIGRATION_ROUTES if route is not recommended_route
+    )
+
     return render(
         request,
         "estimator/immigration.html",
         {
             "active_tab": "immigration",
-            "answers": IMMIGRATION_ANSWERS,
+            "routes": IMMIGRATION_ROUTES,
+            "recommended_route": recommended_route,
+            "other_routes": other_routes,
             "cost_lines": IMMIGRATION_COST_LINES,
             "cost_total_gbp": IMMIGRATION_COST_TOTAL_GBP,
             "assumptions": IMMIGRATION_ASSUMPTIONS,
