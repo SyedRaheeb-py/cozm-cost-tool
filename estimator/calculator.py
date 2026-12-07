@@ -23,6 +23,9 @@ from .rules import (
     RELOCATION_EXEMPTION_SOURCE,
     Source,
     HS212_SOURCE,
+    RELOCATION_CASH_SOURCE,
+    ADDITIONAL_RATE_SOURCE,
+    TAPER_SOURCE,
 )
 
 PENNY = Decimal("0.01")
@@ -116,7 +119,7 @@ def evaluate_benefits(benefits: Iterable[BenefitItem], year: int, remaining_relo
                     name=benefit.name, 
                     tag="taxable cash", 
                     taxable_amount_gbp=amount, 
-                    source=RELOCATION_REPORTING_SOURCE,
+                    source=RELOCATION_CASH_SOURCE,
                     exempt_amount_gbp=Decimal("0"),
                     cost_gbp=amount
                 )
@@ -372,7 +375,7 @@ def build_cost_table_result(
                 year_1_gbp=gross_up_y1,
                 year_2_gbp=gross_up_y2,
                 tag="",
-                sources=(HS212_SOURCE, PAYE72028_SOURCE, PERSONAL_ALLOWANCE_SOURCE),
+                sources=(HS212_SOURCE, PAYE72028_SOURCE, ADDITIONAL_RATE_SOURCE, TAPER_SOURCE),
                 note="grossed up iteratively via PAYE72028. Includes Personal Allowance and tax bands."
             ),
             CostTableRow(

@@ -205,7 +205,11 @@
                                                 <td class="text-end">{{ row.year_2_gbp|floatformat:"2g" }}</td>
                                                 <td>
                                                     {% for source in row.sources %}
-                                                        <a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.label }}</a>{% if not forloop.last %},{% endif %}
+                                                    <div class="mb-1">
+                                                        <a href="{{ source.cited_url }}"
+                                                        target="_blank" 
+                                                        rel="noopener"{% if source.highlight %} title="Opens the official page with this text highlighted"{% endif %}>{{ source.label }}{% if source.highlight %} &middot; <mark class="app-cite-mark">{{ source.highlight }}</mark>{% endif %}</a>
+                                                    </div>
                                                     {% endfor %}
                                                 </td>
                                             </tr>

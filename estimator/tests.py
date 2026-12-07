@@ -5,6 +5,7 @@ from django.urls import reverse
 from .calculator import calculate_uk_income_tax, calculate_personal_allowance, chf_to_gbp, calculate_swiss_social_security, evaluate_benefits, BenefitItem, GrossUpConvergenceError, calculate_uk_tax_gross_up, PENNY, build_cost_table_result
 from .forms import AssignmentCostForm, cleaned_data_to_calculator_inputs
 from .immigration import IMMIGRATION_ANSWERS, IMMIGRATION_COST_LINES, IMMIGRATION_COST_TOTAL_GBP
+from .rules import Source
 
 class UkIncomeTaxTests(SimpleTestCase):
 
@@ -381,3 +382,88 @@ class ImmigrationTabTests(SimpleTestCase):
         self.assertGreaterEqual(len(IMMIGRATION_COST_LINES), 1)
         for line in IMMIGRATION_COST_LINES:
             self.assertTrue(line.source.url.startswith("https://www.gov.uk/"))
+
+class ScrollToTextCitationTests(SimpleTestCase):
+
+    def test_cited_url_encodes_spaces_pound_and_punctuation(self):
+        source = Source(
+            label="GOV.UK: Income Tax rates and Personal Allowance",
+            url="https://www.gov.uk/income-tax-rates",
+            highlight="The standard Personal Allowance is £12,570",
+        )
+        self.assertEqual(
+            source.cited_url,
+            "https://www.gov.uk/income-tax-rates#:~:text="
+            "The%20standard%20Personal%20Allowance%20is%20%C2%A312%2C570",
+        )
+
+    def test_cited_url_returns_plain_url_when_highlight_empty(self):
+        source = Source(
+            label="ESTV Swiss tax calculator",
+            url="https://swisstaxcalculator.estv.admin.ch/",
+            highlight="",
+        )
+        self.assertEqual(
+            source.cited_url,
+            "https://swisstaxcalculator.estv.admin.ch/",
+        )
+
+    def test_gov_uk_and_hmrc_result_sources_have_highlight_and_text_fragment(self):
+        result = build_cost_table_result(
+            salary_chf=Decimal("150000"),
+            bonus_chf=Decimal("20000"),
+            chf_per_gbp=Decimal("1.10"),
+            hypothetical_swiss_tax_chf=Decimal("29578"),
+            benefits=[
+                BenefitItem(
+                    name="Housing allowance",
+                    annual_amount_gbp=Decimal("36000.00"),
+                    years=(1, 2),
+                    kind="rent_to_landlord",
+                ),
+                BenefitItem(
+                    name="Relocation cash allowance",
+                    annual_amount_gbp=Decimal("4545.45"),
+                    years=(1,),
+                    kind="cash_to_employee",
+                ),
+                BenefitItem(
+                    name="Moving costs",
+                    annual_amount_gbp=Decimal("6000.00"),
+                    years=(1,),
+                    kind="qualifying_relocation",
+                ),
+                BenefitItem(
+                    name="Temporary housing",
+                    annual_amount_gbp=Decimal("4000.00"),
+                    years=(1,),
+                    kind="qualifying_relocation",
+                ),
+            ],
+        )
+
+        checked_count = 0
+        for section in result.sections:
+            for row in section.rows:
+                for source in row.sources:
+                    if "gov.uk" in source.url or "hmrc.gov.uk" in source.url:
+                        self.assertTrue(
+                            source.highlight.strip(),
+                            msg=f"Missing highlight for {source.label} ({source.url})",
+                        )
+                        self.assertIn("#:~:text=", source.cited_url)
+                        checked_count += 1
+
+        self.assertGreater(checked_count, 0)
+
+    def test_cited_url_encodes_hyphens_as_percent_2d(self):
+        source=Source(
+            label="GOV.UK: Visa costs",
+            url="https://www.gov.uk/senior-specialist-worker-visa/how-much-it-costs",
+            highlight="up to 3 years - £819",
+        )
+        self.assertEqual(
+            source.cited_url,
+            "https://www.gov.uk/senior-specialist-worker-visa/how-much-it-costs"
+            "#:~:text=up%20to%203%20years%20%2D%20%C2%A3819",
+        )
