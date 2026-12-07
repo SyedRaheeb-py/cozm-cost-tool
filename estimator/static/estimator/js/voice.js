@@ -129,10 +129,6 @@
                 });
                 return;
             }
-            if (text.includes("analytics")) {
-                speak("Analytics is coming soon");
-                return;
-            }
         }
 
         if (text.includes("visa") || text.includes("route")) {

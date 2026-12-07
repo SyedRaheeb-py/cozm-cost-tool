@@ -20,6 +20,13 @@ python manage.py runserver
 
 Once the development server starts, open `http://127.0.0.1:8000/` in your browser. In production or shared environments, set `DJANGO_SECRET_KEY` in the environment; the application reads `DJANGO_SECRET_KEY` from the environment and uses a development-only fallback when unset.
 
+## What's new
+
+* **Bootstrap layout:** Structured `base.html` and `cost_estimate.html` using Bootstrap 5 grid rows/columns, cards, responsive tables, badges, input groups, and collapsible assumptions (`<details>`) so inputs, KPIs, and line-item cost tables stay clear across desktop and mobile viewports.
+* **Text-fragment citations:** Added `Source.cited_url` URL-encoding helpers (`#:~:text=...` with spaces, pound signs, hyphens, and punctuation encoded) on immigration criteria, timelines, cost lines, and UK/HMRC calculation sources so links open official pages and highlight the exact supporting text.
+* **Routes:** Wired named URLs in `urls.py` (`cost_estimate`, `immigration`, and `@require_POST`-protected `cost_estimate_json` at `estimate/json/`) paired with Django views that evaluate `AssignmentCostForm`, handle `GrossUpConvergenceError`, and format `Decimal` totals to `PENNY` (`ROUND_HALF_UP`).
+* **Web Speech API voice (Chrome/Edge recommended):** Added `json_script` context injection in `base.html` and client-side logic in `voice.js` using `SpeechRecognition` / `webkitSpeechRecognition` (`en-GB`), `speechSynthesis`, `Intl.NumberFormat` GBP formatting, background `fetch()` to `/estimate/json/` with automatic form submission on `onend`, form `input`/`change` cache invalidation, `not-allowed` and `network` error handling, and a disabled-button fallback in browsers without speech recognition (such as Firefox); Chrome or Edge is recommended for live voice recognition.
+
 ## Tests
 
 Run the test suite with:
@@ -28,7 +35,7 @@ Run the test suite with:
 python manage.py test
 ```
 
-The test suite currently contains **34 tests** covering UK income tax and Personal Allowance tapering, Swiss social security and currency rounding, benefit exemption/taxability tagging, iterative gross-up convergence, form validation, views/URLs, and immigration requirements/links. It explicitly asserts the reference two-year figures, including the **£549,015.54** two-year total and the **1.78×** multiple of home pay.
+The test suite currently contains **41 tests** covering UK income tax and Personal Allowance tapering, Swiss social security and currency rounding, benefit exemption/taxability tagging, iterative gross-up convergence, form validation, views/URLs, and immigration requirements/links. It explicitly asserts the reference two-year figures, including the **£549,015.54** two-year total and the **1.78×** multiple of home pay.
 
 ## How It Works
 
