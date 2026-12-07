@@ -409,8 +409,6 @@ class ImmigrationTabTests(SimpleTestCase):
                     or source.url.startswith("https://www.legislation.gov.uk/")
                 )
 
-    
-
 class ScrollToTextCitationTests(SimpleTestCase):
 
     def test_cited_url_encodes_spaces_pound_and_punctuation(self):
@@ -495,3 +493,43 @@ class ScrollToTextCitationTests(SimpleTestCase):
             "https://www.gov.uk/senior-specialist-worker-visa/how-much-it-costs"
             "#:~:text=up%20to%203%20years%20%2D%20%C2%A3819",
         )
+
+class CostEstimateJsonTests(SimpleTestCase):
+
+    def valid_payload(self) -> dict[str, str]:
+        return {
+            "home_country": "CH",
+            "host_country": "GB",
+            "annual_salary_chf": "150000",
+            "annual_bonus_chf": "20000",
+            "exchange_rate_chf_per_gbp": "1.10",
+            "hypothetical_swiss_tax_chf": "29578",
+            "london_housing_monthly_gbp": "3000",
+            "relocation_allowance_chf": "5000",
+            "moving_costs_gbp": "6000",
+            "temporary_housing_gbp": "4000",
+        }
+
+    def test_post_valid_case_returns_200_with_exact_two_year_total(self):
+        response = self.client.post(
+            reverse("estimator:cost_estimate_json"),
+            data=self.valid_payload(),
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["two_year_total_gbp"], "549015.54")
+        self.assertEqual(payload["multiple_of_home_pay"], "1.78")
+
+    def test_post_empty_salary_returns_400_with_custom_message(self):
+        payload = self.valid_payload()
+        payload["annual_salary_chf"] = ""
+        response = self.client.post(
+            reverse("estimator:cost_estimate_json"),
+            data=payload,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Enter the annual salary in CHF.", response.content.decode())
+
+    def test_get_returns_405_method_not_allowed(self):
+        response = self.client.get(reverse("estimator:cost_estimate_json"))
+        self.assertEqual(response.status_code, 405)

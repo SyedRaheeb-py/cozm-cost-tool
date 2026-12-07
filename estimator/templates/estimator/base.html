@@ -44,12 +44,28 @@
                         <span>Ask by voice</span>
                     </button>
                 </div>
-                <div id="voice-panel" class="d-none"></div>
+                <div id="voice-panel" class="card app-card d-none mt-2 mb-1" aria-live="polite">
+                    <div class="card-body py-2 px-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span id="voice-status" class="small fw-semibold">Listening...</span>
+                            <button type="button" id="voice-close-btn" class="btn-close btn-sm" aria-label="Close voice panel"></button>
+                        </div>
+                        <div id="voice-user-bubble" class="small text-muted mb-1"></div>
+                        <div id="voice-reply-bubble" class="small fw-medium"></div>
+                    </div>
+                </div>
             </div>
         </header>
         <main class="container pt-4">
             {% block content %}{% endblock %}
         </main>
+        {{ voice_urls|json_script:"voice-urls-data" }}
+        {{ voice_immigration|json_script:"voice-immigration-data" }}
+        {% if voice_result_totals %}
+            {{ voice_result_totals|json_script:"voice-result-data" }}
+        {% endif %}
+
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="{% static 'estimator/js/voice.js' %}" defer></script>
     </body>
 </html>

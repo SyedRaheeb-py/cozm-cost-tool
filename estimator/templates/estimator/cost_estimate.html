@@ -48,7 +48,7 @@
                 <div class="card-body">
                     <h2 class="h5 fw-bold mb-3">Assignment inputs</h2>
 
-                    <form method="post" novalidate>
+                    <form id="assignment-cost-form" method="post" novalidate>
                         {% csrf_token %}
                         {% if form.non_field_errors %}
                             <div class="alert alert-danger py-2 small" role="alert">
