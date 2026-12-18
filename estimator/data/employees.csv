@@ -1,0 +1,201 @@
+employee_id,first_name,last_name,department,seniority,family,role,salary_chf,bonus_chf,children,skills,fit_score,available_from,notice_weeks
+E001,Monika,Müller,finance,junior,partner,Controller,112000,8100,0,Excel;SAP;Variance Analysis,69,2027-01-02,12
+E002,Beat,Brunner,people,mid,partner,HR Business Partner,137000,12200,0,Conflict Resolution;Onboarding;People Analytics;Hiring,62,2026-12-22,4
+E003,Beat,Bollinger,engineering,mid,single,Backend Engineer,133000,13900,0,Git;Python,47,2027-02-18,12
+E004,Elena,Fässler,people,mid,partner,People Operations Specialist,113000,12000,0,Conflict Resolution;Onboarding,63,2027-01-01,4
+E005,Marco,Favre,data,mid,partner,ML Engineer,115000,12000,0,R;MLFlow,55,2027-02-28,12
+E006,Nathalie,Zimmermann,people,senior,partner_children,Talent Acquisition Partner,155000,21900,1,Workday;Policy & Compliance,75,2027-02-11,8
+E007,Nicolas,Schneider,product,lead,partner,Technical PM,184000,26000,0,Analytics;Figma;A/B Testing,75,2027-03-03,12
+E008,Isabelle,Brunner,data,junior,single,Analyst Engineer,94000,5100,0,Python;Airflow;Tableau;Snowflake,45,2027-03-19,8
+E009,Marco,Cattaneo,finance,senior,single,Financial Analyst,175000,24100,0,SQL;Forecasting;Excel,76,2027-01-05,8
+E010,Jean,Cattaneo,data,senior,single,Data Analyst,182000,22800,0,Statistics;SQL,67,2027-01-10,8
+E011,Francesca,Bollinger,product,junior,single,Product Manager,100000,5700,0,Team Management;Analytics,50,2027-03-04,4
+E012,Markus,Fontana,data,senior,partner_children,Data Engineer,157000,19800,1,Tableau;Snowflake;Statistics;Spark,82,2027-01-18,12
+E013,Isabelle,Dupont,people,junior,single,Compensation Specialist,101000,5100,0,Stakeholder Coaching;People Analytics,70,2027-01-20,12
+E014,Peter,Brunner,engineering,senior,single,Backend Engineer,156000,17800,0,REST APIs;Typescript,86,2027-01-18,12
+E015,Luca,Dubois,data,junior,single,Data Analyst,104000,6500,0,Python;SQL;Tableau;Spark,38,2027-03-18,12
+E016,Nicolas,Keller,data,junior,single,Data Engineer,104000,5800,0,Statistics;Python;SQL,64,2027-01-22,4
+E017,Elena,Müller,engineering,junior,single,Frontend Engineer,97000,7400,0,Git;Django,38,2027-01-12,8
+E018,Marco,Fässler,product,junior,single,Technical PM,92000,6200,0,Roadmapping;Team Management;Figma,69,2026-12-29,12
+E019,Luca,Cattaneo,people,junior,partner,Talent Acquisition Partner,96000,5000,0,Hiring;Policy & Compliance;People Analytics,39,2027-03-18,4
+E020,Giulia,Colombo,engineering,mid,partner,Backend Engineer,144000,13300,0,Kubernetes;Typescript;Django;PostgreSQL,61,2027-01-17,12
+E021,Urs,Fässler,product,lead,partner_children,Product Designer,205000,34800,1,Figma;User Research,66,2026-12-31,12
+E022,Isabelle,Schmid,data,mid,single,ML Engineer,130000,13600,0,Snowflake;Python;MLFlow;R,78,2026-12-23,12
+E023,Monika,Keller,people,mid,partner,Talent Acquisition Partner,132000,11600,0,Stakeholder Coaching;People Analytics;Compensation,61,2027-02-24,8
+E024,Catherine,Zimmermann,engineering,mid,single,Backend Engineer,127000,11000,0,Python;REST APIs;Git,73,2027-03-02,12
+E025,Urs,Fontana,engineering,mid,single,Platform Engineer,118000,9600,0,PostgreSQL;Kubernetes,68,2026-12-27,8
+E026,Monika,Favre,people,lead,partner,Compensation Specialist,191000,36100,0,Compensation;Conflict Resolution,71,2027-02-12,4
+E027,Catherine,Brunner,finance,senior,single,Controller,143000,20400,0,IFRS;Variance Analysis;Financial Modelling,69,2027-01-16,8
+E028,Heidi,Müller,data,mid,partner_children,Analyst Engineer,133000,14100,2,SQL;Python;R,70,2027-03-18,12
+E029,Reto,Bianchi,finance,junior,single,Financial Analyst,114000,8400,0,Variance Analysis;IFRS,62,2027-03-09,12
+E030,Beat,Zimmermann,engineering,junior,partner_children,QA Engineer,113000,8100,3,Kubernetes;Docker,47,2027-02-06,8
+E031,Nicolas,Keller,finance,senior,single,FP&A Specialist,159000,20300,0,SQL;IFRS;Variance Analysis,67,2027-02-13,12
+E032,Pierre,Rochat,people,mid,single,HR Business Partner,131000,12900,0,People Analytics;Conflict Resolution;Compensation;Hiring,73,2027-03-18,4
+E033,Markus,Fässler,people,junior,partner_children,People Operations Specialist,112000,6600,1,Workday;People Analytics,47,2027-01-09,4
+E034,Francesca,Schmid,product,lead,partner,Technical PM,200000,31900,0,Roadmapping;Analytics;Team Management;A/B Testing,75,2027-01-09,12
+E035,Heidi,Huber,people,junior,single,Compensation Specialist,94000,6000,0,Compensation;Conflict Resolution;Workday;Policy & Compliance,64,2027-03-17,12
+E036,Alessandro,Dubois,people,lead,partner,Compensation Specialist,206000,32100,0,People Analytics;Compensation;Hiring;Onboarding,75,2027-03-13,8
+E037,Marco,Schmid,finance,mid,single,Controller,115000,9800,0,Forecasting;Excel,59,2027-02-09,12
+E038,Catherine,Dubois,finance,mid,single,Accountant,138000,13200,0,Excel;SQL;Variance Analysis,46,2027-03-05,8
+E039,Nathalie,Dubois,people,mid,single,Talent Acquisition Partner,142000,11500,0,Onboarding;Conflict Resolution;Workday,66,2027-03-17,12
+E040,Urs,Colombo,people,lead,partner,HR Business Partner,218000,26600,0,Stakeholder Coaching;Onboarding,87,2027-01-08,8
+E041,Nathalie,Bollinger,data,mid,partner,Analyst Engineer,135000,12300,0,SQL;Statistics;R,71,2027-01-23,4
+E042,Heidi,Schmid,engineering,lead,single,Backend Engineer,176000,29900,0,Typescript;Docker;REST APIs;PostgreSQL,75,2027-01-07,8
+E043,Jean,Favre,data,senior,single,Data Analyst,160000,16900,0,Airflow;Statistics;Spark;Python,56,2027-01-30,12
+E044,Markus,Bianchi,data,senior,single,Data Analyst,185000,24100,0,Statistics;Airflow;Spark,62,2027-03-04,4
+E045,Isabelle,Schmid,people,junior,single,People Operations Specialist,106000,5600,0,Onboarding;Workday;Hiring;Policy & Compliance,58,2027-03-13,8
+E046,Jean,Colombo,people,mid,partner_children,Compensation Specialist,128000,11900,3,Workday;Conflict Resolution;People Analytics,60,2027-01-02,8
+E047,Giulia,Colombo,product,junior,partner_children,Product Designer,106000,6000,1,Figma;Team Management;Roadmapping;Analytics,51,2027-02-03,8
+E048,Beat,Schmid,data,mid,partner,Analyst Engineer,141000,14900,0,Snowflake;Tableau,76,2027-02-17,4
+E049,Nathalie,Brunner,finance,mid,partner,FP&A Specialist,138000,16500,0,SAP;SQL;Variance Analysis;Budgeting,80,2027-02-02,8
+E050,Heidi,Keller,data,junior,partner,ML Engineer,115000,8100,0,Snowflake;Statistics;SQL,47,2027-01-18,12
+E051,Beat,Fässler,data,junior,single,ML Engineer,108000,5800,0,R;MLFlow;SQL,37,2026-12-28,12
+E052,Hans,Bianchi,finance,mid,single,Accountant,113000,10200,0,SAP;Excel;IFRS,75,2027-01-05,4
+E053,Peter,Weber,data,junior,single,ML Engineer,108000,7900,0,MLFlow;Snowflake;Airflow,49,2027-02-26,8
+E054,Giulia,Dubois,finance,senior,partner,Financial Analyst,154000,20200,0,Forecasting;Financial Modelling,71,2027-03-16,4
+E055,Elena,Schmid,data,mid,partner,Data Analyst,141000,12900,0,MLFlow;Python;Spark,59,2027-01-27,12
+E056,Heidi,Zimmermann,people,mid,partner,Talent Acquisition Partner,120000,14000,0,Policy & Compliance;People Analytics,54,2026-12-31,4
+E057,Giulia,Fässler,product,mid,single,Product Manager,136000,16000,0,User Research;Figma;Roadmapping,77,2027-03-01,8
+E058,Catherine,Bollinger,people,junior,single,People Operations Specialist,112000,8400,0,Stakeholder Coaching;Conflict Resolution;Hiring;Workday,36,2027-03-18,8
+E059,Alessandro,Dupont,finance,lead,single,Controller,207000,40900,0,Budgeting;SAP;Excel,90,2027-02-04,8
+E060,Reto,Bollinger,product,mid,partner_children,Technical PM,112000,11000,3,Analytics;Team Management,65,2027-01-23,8
+E061,Alessandro,Müller,people,mid,single,Compensation Specialist,134000,14100,0,Workday;Onboarding,76,2027-03-12,8
+E062,Elena,Weber,finance,lead,single,Accountant,177000,35000,0,Excel;IFRS;Forecasting,75,2027-03-22,4
+E063,Markus,Brunner,engineering,lead,partner,QA Engineer,185000,29600,0,Git;REST APIs;PostgreSQL,78,2027-02-25,12
+E064,Luca,Brunner,product,mid,partner_children,Associate Product Manager,119000,13600,3,Figma;Analytics;Roadmapping;SQL,62,2027-02-13,8
+E065,Pierre,Bianchi,people,senior,single,Compensation Specialist,172000,20200,0,Compensation;Conflict Resolution;Hiring,90,2027-03-01,8
+E066,Heidi,Bianchi,product,senior,single,Associate Product Manager,161000,22100,0,SQL;A/B Testing;Roadmapping;User Research,79,2027-02-09,12
+E067,Alessandro,Bianchi,finance,senior,single,Financial Analyst,174000,25300,0,SQL;Excel;Forecasting;SAP,55,2027-01-09,8
+E068,Nicolas,Colombo,product,senior,partner_children,Product Manager,165000,24400,3,User Research;Team Management;Stakeholder Alignment;SQL,86,2027-03-01,4
+E069,Heidi,Schmid,product,senior,partner,Product Manager,147000,18000,0,Roadmapping;SQL;Analytics,74,2026-12-25,4
+E070,Isabelle,Dubois,data,mid,partner,Data Engineer,122000,10600,0,Tableau;MLFlow;Snowflake;Python,50,2027-03-10,8
+E071,Heidi,Dupont,finance,mid,single,Accountant,140000,16200,0,Budgeting;IFRS;SQL,79,2027-01-11,4
+E072,Catherine,Zimmermann,product,junior,single,Product Designer,106000,5600,0,Figma;Stakeholder Alignment;SQL;Roadmapping,59,2027-03-05,8
+E073,Nathalie,Zimmermann,engineering,lead,partner,Backend Engineer,194000,35300,0,PostgreSQL;Docker,74,2027-03-09,8
+E074,Jean,Weber,engineering,mid,single,Backend Engineer,134000,14600,0,Git;Typescript;REST APIs;Kubernetes,50,2027-01-28,8
+E075,Elena,Favre,people,senior,single,People Operations Specialist,172000,25500,0,Hiring;People Analytics;Conflict Resolution,73,2027-02-03,4
+E076,Nathalie,Fontana,finance,senior,single,Financial Analyst,175000,18600,0,IFRS;SAP;Forecasting;SQL,78,2027-03-18,12
+E077,Monika,Brunner,product,senior,partner_children,Product Manager,180000,20000,2,Figma;Stakeholder Alignment;A/B Testing;Roadmapping,59,2027-03-13,8
+E078,Urs,Meier,engineering,lead,single,Platform Engineer,190000,36300,0,Git;Docker;Kubernetes,68,2027-02-09,8
+E079,Urs,Dubois,engineering,senior,partner_children,QA Engineer,142000,19100,2,Kubernetes;Python,68,2027-02-16,8
+E080,Isabelle,Fontana,finance,mid,single,Financial Analyst,118000,13900,0,Excel;SAP,74,2027-01-02,12
+E081,Nicolas,Brunner,data,junior,partner,Data Engineer,97000,6600,0,SQL;Snowflake;Airflow;Python,49,2027-02-02,4
+E082,Urs,Fontana,finance,junior,partner_children,Controller,90000,5500,1,SQL;SAP,50,2027-03-07,8
+E083,Peter,Weber,product,senior,single,Product Manager,164000,20600,0,Roadmapping;Stakeholder Alignment,61,2027-02-17,12
+E084,Alessandro,Fässler,product,junior,single,Product Manager,103000,6500,0,User Research;Roadmapping;SQL,41,2027-02-22,12
+E085,Francesca,Weber,engineering,mid,partner,Frontend Engineer,131000,12500,0,Git;Python;Kubernetes;REST APIs,78,2027-01-28,8
+E086,Elena,Schneider,product,lead,single,Technical PM,205000,31100,0,Figma;SQL;User Research,66,2027-01-31,8
+E087,Luca,Schmid,engineering,junior,single,Backend Engineer,114000,7000,0,Kubernetes;REST APIs;Python;PostgreSQL,43,2027-03-03,4
+E088,Isabelle,Dubois,engineering,senior,single,Platform Engineer,178000,22300,0,Typescript;Django,64,2027-03-16,8
+E089,Elena,Favre,engineering,mid,partner_children,Platform Engineer,112000,11700,3,Docker;Django;Git,62,2026-12-25,4
+E090,Hans,Huber,data,junior,partner,Analyst Engineer,91000,4800,0,MLFlow;Spark;Python,68,2027-01-18,8
+E091,Isabelle,Fässler,finance,lead,single,Financial Analyst,215000,26700,0,Variance Analysis;Forecasting;IFRS;SAP,65,2027-01-25,8
+E092,Catherine,Zimmermann,data,mid,single,Data Analyst,142000,14400,0,SQL;Statistics;Python,64,2026-12-27,4
+E093,Pierre,Schneider,data,mid,single,ML Engineer,143000,15700,0,Tableau;Spark;SQL;Statistics,56,2027-01-07,8
+E094,Peter,Dubois,engineering,lead,partner_children,QA Engineer,203000,33700,3,Python;Django;Typescript,86,2027-01-28,4
+E095,Francesca,Dupont,finance,mid,single,Financial Analyst,139000,14400,0,Budgeting;Financial Modelling;SQL,78,2027-01-01,8
+E096,Reto,Schmid,people,mid,single,HR Business Partner,133000,12500,0,Policy & Compliance;Hiring,54,2027-01-21,4
+E097,Reto,Colombo,data,junior,partner,Data Analyst,106000,6800,0,Spark;Statistics;Python;Tableau,63,2027-03-19,12
+E098,Markus,Bernasconi,product,senior,partner,Product Designer,163000,20400,0,Roadmapping;SQL,74,2027-02-19,8
+E099,Pierre,Schmid,engineering,mid,partner,QA Engineer,113000,11100,0,Django;Python;PostgreSQL,57,2027-02-01,12
+E100,Monika,Bollinger,engineering,junior,partner,Frontend Engineer,104000,6800,0,Git;PostgreSQL;Django,45,2027-02-06,8
+E101,Francesca,Meier,finance,mid,partner,Financial Analyst,135000,12300,0,SQL;SAP;Variance Analysis;Forecasting,54,2027-02-02,4
+E102,Urs,Colombo,engineering,mid,partner,Platform Engineer,132000,14900,0,Git;Docker;Django;Python,78,2027-01-02,12
+E103,Isabelle,Fässler,data,mid,partner,Data Engineer,123000,11000,0,Python;SQL;Spark,53,2027-01-10,4
+E104,Nicolas,Colombo,data,junior,single,Analyst Engineer,113000,8300,0,Spark;Tableau;MLFlow,45,2027-02-16,4
+E105,Francesca,Fässler,product,mid,single,Associate Product Manager,141000,16400,0,Team Management;A/B Testing;SQL;Analytics,57,2027-02-07,12
+E106,Alessandro,Cattaneo,product,senior,partner_children,Associate Product Manager,156000,16000,1,User Research;SQL,85,2027-02-07,12
+E107,Markus,Huber,finance,lead,single,Accountant,204000,26000,0,Variance Analysis;Excel,74,2027-02-17,8
+E108,Nathalie,Cattaneo,finance,mid,single,Controller,125000,10100,0,SQL;Excel,51,2027-03-15,8
+E109,Pierre,Bernasconi,data,mid,single,Analyst Engineer,115000,9300,0,Statistics;Airflow;SQL;R,58,2027-01-10,12
+E110,Heidi,Fässler,engineering,junior,partner,Backend Engineer,110000,7000,0,Python;Kubernetes;Docker;Git,42,2027-02-23,12
+E111,Heidi,Weber,finance,junior,single,Accountant,109000,6800,0,Excel;Forecasting,40,2027-02-27,8
+E112,Luca,Meier,product,mid,single,Product Designer,114000,10700,0,SQL;Roadmapping;Team Management,51,2027-03-06,12
+E113,Elena,Bollinger,data,lead,single,Analyst Engineer,187000,34600,0,Tableau;SQL;Airflow,64,2027-02-18,4
+E114,Beat,Meier,finance,mid,partner_children,FP&A Specialist,141000,12700,3,Budgeting;SQL,57,2027-01-27,8
+E115,Monika,Favre,product,senior,partner_children,Technical PM,162000,24100,2,Figma;Analytics;Roadmapping,86,2027-03-20,8
+E116,Catherine,Schmid,product,mid,single,Associate Product Manager,115000,10700,0,Analytics;User Research;Stakeholder Alignment;A/B Testing,63,2027-01-30,8
+E117,Isabelle,Dupont,engineering,senior,single,Platform Engineer,182000,27100,0,Git;Django;Docker;Typescript,58,2026-12-31,12
+E118,Hans,Weber,people,junior,single,Compensation Specialist,111000,6800,0,Onboarding;Compensation;Workday;People Analytics,59,2027-03-04,4
+E119,Isabelle,Dupont,engineering,mid,single,Frontend Engineer,128000,11500,0,REST APIs;Docker,52,2026-12-25,12
+E120,Nathalie,Fontana,engineering,senior,partner,Platform Engineer,154000,23100,0,Typescript;REST APIs,73,2027-03-20,8
+E121,Markus,Dupont,data,lead,partner_children,Analyst Engineer,219000,32400,2,Snowflake;R;Spark,64,2027-03-02,12
+E122,Reto,Favre,people,junior,single,Talent Acquisition Partner,95000,5400,0,Compensation;Workday;Policy & Compliance;Hiring,66,2026-12-25,8
+E123,Francesca,Schmid,engineering,mid,partner,Platform Engineer,141000,14200,0,Kubernetes;REST APIs,71,2027-03-05,4
+E124,Markus,Dupont,product,junior,partner_children,Product Designer,111000,7500,3,User Research;Figma,43,2027-02-15,12
+E125,Urs,Fässler,data,mid,partner,Data Engineer,133000,15700,0,Tableau;Snowflake;Python,78,2027-01-27,4
+E126,Pierre,Colombo,people,mid,single,HR Business Partner,120000,10400,0,Hiring;Stakeholder Coaching,66,2027-03-04,4
+E127,Giulia,Zimmermann,data,senior,single,Analyst Engineer,181000,23000,0,Airflow;Snowflake;Tableau;SQL,74,2027-02-21,4
+E128,Peter,Huber,product,mid,single,Technical PM,119000,11000,0,Stakeholder Alignment;Figma,65,2027-02-04,8
+E129,Elena,Keller,finance,mid,single,Controller,126000,10800,0,Variance Analysis;Financial Modelling;SAP;SQL,48,2027-01-28,8
+E130,Giulia,Bollinger,data,mid,partner,Data Engineer,143000,16500,0,Statistics;MLFlow;Python,76,2026-12-24,4
+E131,Beat,Bianchi,finance,junior,single,Financial Analyst,111000,7800,0,Variance Analysis;Financial Modelling,53,2027-02-28,4
+E132,Jean,Favre,product,junior,single,Product Designer,108000,6000,0,Team Management;Analytics;Figma,70,2027-01-27,4
+E133,Jean,Colombo,people,junior,single,HR Business Partner,102000,7500,0,Workday;Policy & Compliance,56,2027-03-03,8
+E134,Alessandro,Rochat,people,junior,single,HR Business Partner,101000,7500,0,Onboarding;People Analytics;Policy & Compliance;Conflict Resolution,68,2027-02-18,4
+E135,Reto,Rochat,people,mid,partner,People Operations Specialist,143000,14500,0,Compensation;People Analytics;Stakeholder Coaching,64,2027-02-20,4
+E136,Catherine,Bianchi,finance,mid,single,Financial Analyst,125000,13600,0,Variance Analysis;Financial Modelling;Budgeting;SAP,75,2027-01-12,12
+E137,Peter,Bianchi,engineering,junior,single,Frontend Engineer,95000,5900,0,REST APIs;Git;Kubernetes;Python,48,2027-02-12,12
+E138,Urs,Cattaneo,data,lead,single,ML Engineer,200000,29000,0,Statistics;Spark;MLFlow,71,2027-02-18,12
+E139,Jean,Colombo,product,lead,single,Associate Product Manager,195000,26900,0,Team Management;SQL,79,2027-01-27,12
+E140,Luca,Favre,people,mid,partner,People Operations Specialist,135000,15600,0,Stakeholder Coaching;Onboarding;Compensation,70,2027-02-04,4
+E141,Markus,Favre,product,senior,single,Product Designer,175000,19900,0,User Research;Figma,90,2027-03-21,8
+E142,Giulia,Brunner,data,senior,partner,Data Analyst,182000,20300,0,MLFlow;Python;Spark;Statistics,61,2027-02-12,8
+E143,Hans,Fontana,data,senior,partner_children,Analyst Engineer,171000,22700,2,SQL;Python;Spark;Snowflake,73,2027-02-01,8
+E144,Heidi,Fontana,engineering,mid,partner_children,Frontend Engineer,136000,15200,1,Docker;REST APIs,56,2027-01-28,4
+E145,Francesca,Keller,finance,mid,partner,FP&A Specialist,144000,14400,0,Forecasting;Variance Analysis;Excel,53,2027-02-24,8
+E146,Nicolas,Huber,product,senior,single,Product Designer,162000,22600,0,Analytics;Team Management;A/B Testing;Figma,67,2027-01-13,12
+E147,Nicolas,Schmid,product,junior,single,Product Manager,101000,7900,0,Team Management;Analytics,35,2027-01-24,8
+E148,Jean,Bollinger,finance,mid,single,Financial Analyst,125000,10300,0,Variance Analysis;Budgeting,52,2027-02-19,8
+E149,Alessandro,Fässler,engineering,mid,single,Platform Engineer,119000,11800,0,REST APIs;Git;Docker,74,2027-03-09,8
+E150,Beat,Brunner,people,mid,partner,HR Business Partner,134000,11100,0,Workday;Policy & Compliance;Conflict Resolution;Hiring,52,2026-12-29,12
+E151,Reto,Bollinger,people,junior,single,Compensation Specialist,109000,7000,0,Onboarding;Policy & Compliance;Workday,67,2027-02-17,4
+E152,Marco,Bianchi,engineering,senior,single,QA Engineer,141000,16900,0,Python;PostgreSQL,55,2027-01-18,12
+E153,Isabelle,Schmid,people,lead,single,HR Business Partner,206000,25200,0,Conflict Resolution;Onboarding;Workday;Compensation,86,2027-01-14,4
+E154,Nathalie,Rochat,engineering,senior,single,Frontend Engineer,152000,22700,0,PostgreSQL;Git;Python;Kubernetes,80,2027-02-27,4
+E155,Pierre,Dupont,people,mid,partner_children,Compensation Specialist,140000,13100,1,Stakeholder Coaching;Conflict Resolution,62,2027-01-15,12
+E156,Catherine,Colombo,engineering,junior,single,Frontend Engineer,91000,5800,0,Git;PostgreSQL,38,2027-01-22,12
+E157,Heidi,Fontana,data,junior,partner_children,Data Analyst,114000,7700,1,Statistics;Tableau,55,2027-01-21,8
+E158,Catherine,Fässler,finance,mid,partner,Financial Analyst,121000,12700,0,Budgeting;SAP,72,2027-03-03,8
+E159,Nathalie,Cattaneo,finance,mid,single,Accountant,122000,13400,0,SQL;Variance Analysis;Forecasting,75,2027-01-21,4
+E160,Peter,Fontana,product,mid,single,Technical PM,126000,11400,0,Stakeholder Alignment;Roadmapping;Figma,66,2027-03-14,4
+E161,Beat,Meier,finance,senior,partner,Accountant,145000,15900,0,Budgeting;SQL,90,2027-01-18,8
+E162,Hans,Schneider,data,senior,partner,Data Analyst,156000,21000,0,Spark;Snowflake;Tableau;Airflow,68,2027-02-10,4
+E163,Elena,Favre,finance,mid,partner_children,FP&A Specialist,116000,13000,2,Budgeting;Forecasting;Excel,75,2027-01-31,4
+E164,Giulia,Brunner,data,mid,partner_children,Data Analyst,137000,12600,3,Tableau;MLFlow;Snowflake,57,2027-02-02,4
+E165,Nicolas,Zimmermann,product,mid,partner,Technical PM,133000,11500,0,Roadmapping;Figma;Team Management;Stakeholder Alignment,79,2027-02-22,4
+E166,Peter,Müller,product,senior,single,Associate Product Manager,150000,15100,0,Team Management;Stakeholder Alignment,87,2027-02-18,8
+E167,Luca,Müller,engineering,junior,partner,QA Engineer,99000,6500,0,Git;REST APIs;Typescript;Python,53,2026-12-24,12
+E168,Monika,Cattaneo,data,junior,partner,Data Engineer,102000,5900,0,MLFlow;Tableau;Spark,60,2027-01-01,8
+E169,Heidi,Fässler,engineering,junior,single,Backend Engineer,108000,6900,0,REST APIs;Git,35,2027-03-21,4
+E170,Catherine,Bollinger,people,lead,partner_children,HR Business Partner,189000,36300,1,Policy & Compliance;People Analytics,90,2027-01-25,4
+E171,Giulia,Meier,data,junior,single,ML Engineer,95000,6900,0,Tableau;Airflow,60,2026-12-31,8
+E172,Elena,Bollinger,product,senior,partner,Associate Product Manager,145000,18100,0,A/B Testing;Analytics;Roadmapping,77,2026-12-28,4
+E173,Nicolas,Colombo,people,lead,single,Compensation Specialist,217000,30800,0,Conflict Resolution;Workday;Hiring,88,2027-02-22,4
+E174,Giulia,Rochat,engineering,senior,partner,Platform Engineer,145000,16400,0,Git;Django;REST APIs;Python,79,2027-03-13,4
+E175,Markus,Müller,finance,mid,single,Accountant,119000,9900,0,Variance Analysis;Excel;SAP;Budgeting,72,2027-02-17,12
+E176,Isabelle,Fontana,engineering,senior,single,Platform Engineer,167000,19900,0,Django;Kubernetes;PostgreSQL;Typescript,60,2027-03-03,4
+E177,Urs,Zimmermann,finance,mid,single,FP&A Specialist,138000,12600,0,IFRS;Financial Modelling;Budgeting,64,2027-02-21,4
+E178,Luca,Colombo,people,mid,single,Talent Acquisition Partner,110000,13000,0,People Analytics;Onboarding;Workday,66,2027-03-11,8
+E179,Francesca,Weber,finance,senior,partner,FP&A Specialist,171000,19800,0,SAP;IFRS;Financial Modelling;SQL,80,2027-01-31,8
+E180,Nathalie,Zimmermann,product,junior,partner,Product Designer,109000,8700,0,Team Management;Stakeholder Alignment,46,2027-03-19,12
+E181,Beat,Dupont,finance,senior,partner,Financial Analyst,167000,22300,0,IFRS;Budgeting,63,2027-03-13,8
+E182,Urs,Dubois,product,mid,partner,Product Manager,136000,13800,0,User Research;Roadmapping;Team Management,71,2027-03-01,4
+E183,Isabelle,Huber,people,mid,partner,HR Business Partner,136000,16100,0,Hiring;Onboarding,66,2027-02-15,4
+E184,Heidi,Cattaneo,people,mid,single,Talent Acquisition Partner,143000,12300,0,Conflict Resolution;Stakeholder Coaching;People Analytics,46,2027-02-21,4
+E185,Urs,Favre,finance,mid,single,FP&A Specialist,142000,13300,0,SAP;SQL;Excel;Variance Analysis,51,2027-02-16,12
+E186,Peter,Keller,engineering,senior,partner,Platform Engineer,151000,22100,0,Django;REST APIs;Docker;PostgreSQL,70,2027-02-26,4
+E187,Marco,Brunner,product,junior,partner,Associate Product Manager,103000,5200,0,Analytics;Roadmapping;Stakeholder Alignment,47,2027-02-17,12
+E188,Beat,Schneider,finance,mid,partner,Financial Analyst,122000,11500,0,SAP;IFRS;Budgeting,57,2027-02-18,4
+E189,Nicolas,Colombo,product,mid,single,Technical PM,140000,14700,0,SQL;Team Management,64,2027-03-10,12
+E190,Monika,Brunner,finance,junior,partner,Financial Analyst,107000,6600,0,SQL;Forecasting;Budgeting,43,2027-03-05,8
+E191,Elena,Huber,people,mid,single,Talent Acquisition Partner,131000,14900,0,Onboarding;Hiring;Workday,48,2027-02-05,4
+E192,Elena,Cattaneo,product,senior,single,Technical PM,169000,21000,0,Figma;Roadmapping,60,2027-03-04,4
+E193,Jean,Brunner,people,junior,single,People Operations Specialist,114000,8300,0,Hiring;Onboarding,66,2027-03-02,12
+E194,Elena,Favre,people,senior,single,HR Business Partner,154000,23000,0,Stakeholder Coaching;Workday;Onboarding,61,2027-03-15,4
+E195,Isabelle,Schmid,product,senior,single,Product Manager,179000,24100,0,A/B Testing;Analytics,82,2027-01-12,12
+E196,Beat,Meier,people,mid,partner,People Operations Specialist,121000,11200,0,Hiring;People Analytics;Workday,63,2027-01-28,12
+E197,Peter,Zimmermann,data,junior,partner,Data Engineer,98000,7100,0,Snowflake;Airflow;Tableau;MLFlow,60,2027-02-22,4
+E198,Markus,Schmid,product,senior,partner_children,Product Designer,172000,20000,2,Stakeholder Alignment;Analytics;Roadmapping,55,2027-01-02,12
+E199,Elena,Rochat,data,senior,single,Analyst Engineer,161000,22800,0,MLFlow;Spark,76,2027-03-02,12
+E200,Peter,Meier,engineering,junior,partner_children,QA Engineer,104000,6600,1,Docker;Typescript,62,2027-01-16,12
