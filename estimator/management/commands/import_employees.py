@@ -28,12 +28,15 @@ class Command(BaseCommand):
 
         employees = []
 
-
         with csv_path.open("r", newline="", encoding="utf-8") as f:
             reader = csv.DictReader(f)
 
             for line_num, row in enumerate(reader, start=2):
                 try:
+                    raw_override = (row.get("swiss_tax_override_chf") or "").strip()
+                    swiss_tax_override_chf = (
+                        Decimal(raw_override) if raw_override else None
+                    )
                     employee = Employee(
                         employee_id = row["employee_id"].strip(),
                         first_name = row["first_name"].strip(),
@@ -42,15 +45,16 @@ class Command(BaseCommand):
                         seniority = row["seniority"].strip(),
                         family = row["family"].strip(),
                         role = row["role"].strip(),
-                        salary_chf = row["salary_chf"].strip(),
-                        bonus_chf = row["bonus_chf"].strip(),
+                        salary_chf = Decimal(row["salary_chf"]),
+                        bonus_chf = Decimal(row["bonus_chf"]),
                         children = int(row["children"]),
                         skills = row["skills"].strip(),
                         fit_score = int(row["fit_score"]),
                         available_from = date.fromisoformat(row["available_from"]),
                         notice_weeks = int(row["notice_weeks"]),
+                        swiss_tax_override_chf = swiss_tax_override_chf,
                     )
-                    employee.full_clean()
+                    employee.full_clean(validate_unique=False)
                 except (KeyError, ValueError, TypeError, ValidationError) as e:
                     raise CommandError(f"Invalid row {line_num} in {csv_path}: {e}") from e
 

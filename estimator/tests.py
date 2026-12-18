@@ -1,11 +1,15 @@
-from django.test import SimpleTestCase
+from datetime import date
+from django.test import SimpleTestCase, TestCase
 from decimal import Decimal, ROUND_HALF_UP
+
+from django.core.management import call_command
 from django.urls import reverse
 
 from .calculator import calculate_uk_income_tax, calculate_personal_allowance, chf_to_gbp, calculate_swiss_social_security, evaluate_benefits, BenefitItem, GrossUpConvergenceError, calculate_uk_tax_gross_up, PENNY, build_cost_table_result
 from .forms import AssignmentCostForm, cleaned_data_to_calculator_inputs
 from .immigration import IMMIGRATION_COST_LINES, IMMIGRATION_COST_TOTAL_GBP, IMMIGRATION_ROUTES
-from .rules import Source
+from .rules import Source, estimate_swiss_tax, swiss_tax_for, SWISS_TAX_POINTS
+from .models import Department, Employee, Family, Seniority
 
 class UkIncomeTaxTests(SimpleTestCase):
 
@@ -533,3 +537,107 @@ class CostEstimateJsonTests(SimpleTestCase):
     def test_get_returns_405_method_not_allowed(self):
         response = self.client.get(reverse("estimator:cost_estimate_json"))
         self.assertEqual(response.status_code, 405)
+
+class SwissTaxTests(SimpleTestCase):
+    def test_exact_anchor_points(self):
+        self.assertEqual(
+            estimate_swiss_tax(170000, Family.SINGLE),
+            Decimal("29578.00")
+        )
+        self.assertEqual(
+            estimate_swiss_tax(170000, Family.PARTNER),
+            Decimal("22478.00"),
+        )
+
+    def test_family_ordering_at_same_gross(self):
+        gross = Decimal("170000")
+        t_children = estimate_swiss_tax(gross, Family.PARTNER_CHILDREN)
+        t_partner = estimate_swiss_tax(gross, Family.PARTNER)
+        t_single = estimate_swiss_tax(gross, Family.SINGLE)
+        self.assertLess(t_children, t_partner)
+        self.assertLess(t_partner, t_single)
+
+    def test_interpolated_single_150k_between_brackets(self):
+        tax_150k = estimate_swiss_tax(150000, Family.SINGLE)
+        self.assertGreater(tax_150k, Decimal("18647"))
+        self.assertLess(tax_150k, Decimal("29578"))
+
+    def test_swiss_tax_for_uses_override_when_present(self):
+        emp = Employee(
+            employee_id="E999",
+            first_name="Anna",
+            last_name="Meier",
+            department=Department.ENGINEERING,
+            seniority=Seniority.SENIOR,
+            family=Family.SINGLE,
+            role="Backend Engineer",
+            salary_chf=Decimal("170000.00"),
+            bonus_chf=Decimal("0.00"),
+            children=0,
+            skills="Python;Django",
+            fit_score=80,
+            available_from=date(2027, 1, 4),
+            notice_weeks=8,
+            swiss_tax_override_chf=Decimal("31250.50"),
+        )
+        amount, source_label = swiss_tax_for(emp)
+        self.assertEqual(source_label, "provided")
+        self.assertEqual(amount, Decimal("31250.50"))
+
+    def test_swiss_tax_for_without_override_returns_estimate(self):
+        emp = Employee(
+            employee_id="E998",
+            first_name="Lukas",
+            last_name="Weber",
+            department=Department.ENGINEERING,
+            seniority=Seniority.MID,
+            family=Family.PARTNER,
+            role="Backend Engineer",
+            salary_chf=Decimal("150000.00"),
+            bonus_chf=Decimal("20000.00"),
+            children=0,
+            skills="Python;PostgreSQL",
+            fit_score=75,
+            available_from=date(2027, 1, 4),
+            notice_weeks=8,
+            swiss_tax_override_chf=None,
+        )
+        amount, source_label = swiss_tax_for(emp)
+        self.assertEqual(source_label, "estimate")
+        self.assertEqual(amount, estimate_swiss_tax(Decimal("170000.00"), Family.PARTNER))
+
+    def test_dependants_property(self):
+        base = dict(
+            employee_id="E997",
+            first_name="Elena",
+            last_name="Rossi",
+            department=Department.DATA,
+            seniority=Seniority.MID,
+            role="Data Analyst",
+            salary_chf=Decimal("120000.00"),
+            bonus_chf=Decimal("10000.00"),
+            skills="SQL;Python",
+            fit_score=70,
+            available_from=date(2027, 1, 4),
+            notice_weeks=4,
+        )
+        single = Employee(family=Family.SINGLE, children=0, **base)
+        partner = Employee(family=Family.PARTNER, children=0, **base)
+        family_2 = Employee(family=Family.PARTNER_CHILDREN, children=2, **base)
+
+        self.assertEqual(single.dependants, 0)
+        self.assertEqual(partner.dependants, 1)
+        self.assertEqual(family_2.dependants, 3)
+
+class EmployeeDataTests(TestCase):
+    def test_import_employees_is_idempotent_and_valid(self):
+        call_command("import_employees")
+        qs = Employee.objects.all()
+        self.assertEqual(qs.count(), 200)
+
+        ids = list(qs.values_list("employee_id", flat=True))
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertTrue(all(emp.salary_chf > 0 for emp in qs))
+
+        call_command("import_employees")
+        self.assertEqual(Employee.objects.count(), 200)

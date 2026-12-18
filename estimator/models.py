@@ -36,6 +36,12 @@ class Employee(models.Model):
     )
     available_from = models.DateField()
     notice_weeks = models.PositiveSmallIntegerField()
+    swiss_tax_override_chf = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
 
     class Meta:
         ordering = ["employee_id"]
@@ -53,6 +59,6 @@ class Employee(models.Model):
 
     @property
     def dependants(self):
-        has_partner = 1 if self.partner in (Family.PARTNER, Family.PARTNER_CHILDER) else 0
+        has_partner = 1 if self.family in (Family.PARTNER, Family.PARTNER_CHILDREN) else 0
         return has_partner + self.children
 

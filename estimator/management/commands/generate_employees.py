@@ -19,7 +19,7 @@ class Command(BaseCommand):
             "--seed",
             type=int,
             default=42,
-            help="Random seed for reproducability (default:42)",
+            help="Random seed for reproducibility (default:42)",
         )
         parser.add_argument(
             "--out",
@@ -59,7 +59,7 @@ class Command(BaseCommand):
                 "Data Analyst",
                 "Data Engineer",
                 "ML Engineer",
-                "Analyst Engineer",
+                "Analytics Engineer",
             ],
             Department.FINANCE: [
                 "Financial Analyst",
@@ -83,12 +83,12 @@ class Command(BaseCommand):
 
         skills_by_dept = {
             Department.ENGINEERING:[
-                "Python", "Typescript", "Django", "PostgreSQL",
+                "Python", "TypeScript", "Django", "PostgreSQL",
                 "Docker", "Kubernetes", "Git", "REST APIs",
             ],
             Department.DATA: [
                 "SQL", "Python", "R", "Tableau", "Snowflake",
-                "Spark", "Airflow", "MLFlow", "Statistics",
+                "Spark", "Airflow", "MLflow", "Statistics",
             ],
             Department.PRODUCT: [
                 "Roadmapping", "User Research", "SQL", "A/B Testing",
@@ -167,6 +167,7 @@ class Command(BaseCommand):
             "fit_score",
             "available_from",
             "notice_weeks",
+            "swiss_tax_override_chf",
         ]
 
         rows = []
@@ -214,8 +215,9 @@ class Command(BaseCommand):
                     "children": children,
                     "skills": skills,
                     "fit_score": fit_score,
-                    "available_from": available_from,
+                    "available_from": available_from.isoformat(),
                     "notice_weeks": notice_weeks,
+                    "swiss_tax_override_chf": "",
                 }
             )
 
