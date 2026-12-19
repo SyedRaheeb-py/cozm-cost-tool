@@ -100,6 +100,40 @@ class TaggedBenefit:
     cost_gbp: Decimal
     exempt_amount_gbp: Decimal
 
+def build_benefits(
+    housing_monthly_gbp: Decimal,
+    relocation_gbp: Decimal,
+    moving_gbp: Decimal,
+    temporary_gbp: Decimal,
+) -> list[BenefitItem]:
+    annual_housing_gbp = housing_monthly_gbp * Decimal("12")
+    return [
+        BenefitItem(
+            name="Housing allowance",
+            annual_amount_gbp=annual_housing_gbp,
+            years=(1,2),
+            kind="rent_to_landlord",
+        ),
+        BenefitItem(
+            name="Relocation cash allowance",
+            annual_amount_gbp=relocation_gbp,
+            years=(1,),
+            kind="cash_to_employee",
+        ),
+        BenefitItem(
+            name="Moving costs",
+            annual_amount_gbp=moving_gbp,
+            years=(1,),
+            kind="qualifying_relocation",
+        ),
+        BenefitItem(
+            name="Temporary housing",
+            annual_amount_gbp=temporary_gbp,
+            years=(1,),
+            kind="qualifying_relocation",
+        ),
+    ]
+
 def evaluate_benefits(benefits: Iterable[BenefitItem], year: int, remaining_relocation_exemption: Decimal | None = None,) -> tuple[list[TaggedBenefit], Decimal]:
     """
     Evaluates active benefits for a given year, applying the shared £8,000 relocation exemption.
@@ -235,6 +269,15 @@ class CostTableResult:
     year_1_gross_up_tax_gbp: Decimal
     year_2_gross_up_tax_gbp: Decimal
     two_year_home_pay_gbp: Decimal
+
+    def component_totals(self) -> dict[str, Decimal]:
+        return {
+            section.title: (
+                _section_total_for_year(section, 1)
+                + _section_total_for_year(section, 2)
+            )
+            for section in self.sections
+        }
 
 def _section_total_for_year(section: CostTableSection, year: int) -> Decimal:
     """

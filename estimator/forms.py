@@ -1,11 +1,14 @@
+from datetime import date, timedelta
+
 from decimal import Decimal
 from django import forms
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.utils.html import format_html
 
-from .calculator import BenefitItem, chf_to_gbp
+from .calculator import chf_to_gbp, build_benefits
 from .rules import ESTV_CALCULATOR_SOURCE
+from .models import Department, Seniority
 
 COUNTRY_CHOICES = [
     ("CH", "Switzerland"),
@@ -177,35 +180,14 @@ def cleaned_data_to_calculator_inputs(cleaned_data: dict) -> dict:
     Converts validated AssignmentCostForm cleaned_data into arguments for build_cost_table_result.
     """
     rate = cleaned_data["exchange_rate_chf_per_gbp"]
-    annual_housing_gbp = cleaned_data["london_housing_monthly_gbp"] * Decimal("12")
     relocation_cash_gbp = chf_to_gbp(cleaned_data["relocation_allowance_chf"], rate)
 
-    benefits = [
-        BenefitItem(
-            name="Housing allowance",
-            annual_amount_gbp=annual_housing_gbp,
-            years=(1,2),
-            kind="rent_to_landlord",
-        ),
-        BenefitItem(
-            name="Relocation cash allowance",
-            annual_amount_gbp=relocation_cash_gbp,
-            years=(1,),
-            kind="cash_to_employee",
-        ),
-        BenefitItem(
-            name="Moving costs",
-            annual_amount_gbp=cleaned_data["moving_costs_gbp"],
-            years=(1,),
-            kind="qualifying_relocation",
-        ),
-        BenefitItem(
-            name="Temporary housing",
-            annual_amount_gbp=cleaned_data["temporary_housing_gbp"],
-            years=(1,),
-            kind="qualifying_relocation",
-        ),
-    ]
+    benefits = build_benefits(
+        housing_monthly_gbp=cleaned_data["london_housing_monthly_gbp"],
+        relocation_gbp=relocation_cash_gbp,
+        moving_gbp=cleaned_data["moving_costs_gbp"],
+        temporary_gbp=cleaned_data["temporary_housing_gbp"],
+    )
 
     return {
         "salary_chf": cleaned_data["annual_salary_chf"],
@@ -214,3 +196,118 @@ def cleaned_data_to_calculator_inputs(cleaned_data: dict) -> dict:
         "hypothetical_swiss_tax_chf": cleaned_data["hypothetical_swiss_tax_chf"],
         "benefits": benefits,
     }
+
+def _choice_with_any(choices) -> list[tuple[str, str]]:
+    return [("", "Any"), *choices]
+
+class EmployeeFilterForm(forms.Form):
+    start_date = forms.DateField(
+        label="Target start date",
+        widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+        error_messages={
+            "required": "Enter a target start date",
+            "invalid": "Enter a valid start date",
+        },
+    )
+    department = forms.ChoiceField(
+        label="Department",
+        required=False,
+        choices=_choice_with_any(Department.choices),
+        error_messages={"invalid_choice": "Select a valid department."},
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    seniority = forms.ChoiceField(
+        label="Seniority",
+        required=False,
+        choices=_choice_with_any(Seniority.choices),
+        error_messages={"invalid_choice": "Select a valid seniority."},
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    skill = forms.CharField(
+        label="Skill",
+        required=False,
+        error_messages={"invalid": "Enter a valid skill."},
+        widget=forms.TextInput(
+            attrs={"class": "form-control", "placeholder": "e.g. Python"}
+        ),
+    )
+
+    def __init__(self, *args, today: date | None = None, **kwargs) -> None:
+        self._today = today or date.today()
+        initial = dict(kwargs.get("initial") or {})
+        initial.setdefault("start_date", self._today + timedelta(weeks=12))
+        kwargs["initial"] = initial
+        super().__init__(*args, **kwargs)
+
+    def clean_start_date(self) -> date:
+        value = self.cleaned_data["start_date"]
+        if value < self._today:
+            raise ValidationError("Start date cannot be before today.")
+        return value
+
+class GroupCriteriaForm(EmployeeFilterForm):
+    field_order = [
+        "headcount",
+        "budget_gbp",
+        "start_date",
+        "department",
+        "seniority",
+        "skill",
+    ]
+    budget_gbp = forms.DecimalField(
+        label="Budget (GBP)",
+        initial=Decimal("10000000.00"),
+        min_value=Decimal("1.00"),
+        max_digits=AMOUNT_MAX_DIGITS,
+        decimal_places=AMOUNT_DECIMAL_PLACE,
+        error_messages={
+            "required": "Enter a budget in GBP.",
+            "invalid": "Enter a valid budget amount.",
+            "min_value": "Budget must be at least £1.",
+            "max_digits": "Enter a realistic budget amount.",
+        },
+        widget=forms.NumberInput(
+            attrs={"class": "form-control", "step": "0.01", "min": "1"}
+        ),
+    )
+    headcount = forms.IntegerField(
+        label="Headcount",
+        initial=20,
+        min_value=1,
+        max_value=200,
+        error_messages={
+            "required": "Enter a headcount.",
+            "invalid": "Enter a whole number for headcount.",
+            "min_value": "Headcount must be at least 1.",
+            "max_value": "Headcount cannot exceed 200.",
+        },
+        widget=forms.NumberInput(
+            attrs={"class": "form-control", "min": "1", "max": "200"}
+        ),
+    )
+
+
+class MatchForm(EmployeeFilterForm):
+    field_order = [
+        "department",
+        "seniority",
+        "skill",
+        "start_date",
+        "max_cost_gbp",
+    ]
+    max_cost_gbp = forms.DecimalField(
+        label="Max two-year cost per person (GBP)",
+        initial=Decimal("600000.00"),
+        min_value=Decimal("1.00"),
+        max_digits=AMOUNT_MAX_DIGITS,
+        decimal_places=AMOUNT_DECIMAL_PLACE,
+        error_messages={
+            "required": "Enter a maximum cost per person in GBP.",
+            "invalid": "Enter a valid cost amount.",
+            "min_value": "Maximum cost must be at least £1.",
+            "max_digits": "Enter a realistic cost amount.",
+        },
+        widget=forms.NumberInput(
+            attrs={"class": "form-control", "step": "0.01", "min": "1"}
+        ),
+    )

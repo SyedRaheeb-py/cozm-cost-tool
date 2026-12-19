@@ -1,6 +1,7 @@
 from dataclasses import dataclass
-from decimal import Decimal
-from .rules import Source
+from decimal import Decimal, ROUND_HALF_UP
+from .rules import Source, PENNY
+from .models import Family
 
 @dataclass(frozen=True)
 class Criterion:
@@ -221,27 +222,27 @@ IMMIGRATION_ROUTES: tuple[ImmigrationRoute, ...] = (
         timeline=(
             TimelineStep(
                 title="Sponsor licence (if needed)",
-                detail="Most decided in under 8 weeks; £750 priority for 10 working days (apply from Nov 2025 if not already held).",
+                detail="Most decided in under 8 weeks; £750 priority for 10 working days (apply well before the start date if not already held).",
                 source=SPONSOR_LICENCE_APPLICATION_SOURCE,
             ),
             TimelineStep(
                 title="Sponsor assigns the CoS",
-                detail="Early January 2026 · £525 CoS fee.",
+                detail="Before applying (up to 3 months before the start date) · £525 CoS fee.",
                 source=COS_SOURCE,
             ),
             TimelineStep(
                 title="Employee applies online",
-                detail="From 6 January 2026 (up to 3 months before start date and within 3 months of CoS).",
+                detail="up to 3 months before start date and within 3 months of CoS.",
                 source=SSW_APPLY_WINDOW_SOURCE,
             ),
             TimelineStep(
                 title="Decision",
-                detail="About 3 weeks from outside the UK (plus identity check time).",
+                detail="About 3 weeks before the start date from outside the UK (plus any identity check time).",
                 source=SSW_DECISION_SOURCE,
             ),
             TimelineStep(
                 title="Start work in London",
-                detail="6 April 2026 · Visa granted for CoS period plus 14 days.",
+                detail="On the start date · Visa granted for CoS period plus 14 days.",
                 source=SSW_LENGTH_SOURCE,
             ),
         ),
@@ -382,9 +383,91 @@ IMMIGRATION_COST_TOTAL_GBP: Decimal = sum(
 )
 
 IMMIGRATION_ASSUMPTIONS: tuple[str, ...] = (
-    "Assumes a medium or large sponsor that already holds a sponsor licence.",
+    "Assumes a medium or large sponsor that already holds a sponsor licence, so the Certificate of Sponsorship can be assigned straight away; the 21-day lead time does not include waiting for an identity-check appointment.",
     "Assumes the employer pays every immigration cost listed above and includes the extra 14 days added to the CoS duration on the healthcare surcharge (£2,070.00 for 2 full years plus £517.50 half-year charge for the remaining 14 days).",
-    "If no sponsor licence is held yet, a medium or large Worker licence adds £1,682 and typically takes under 8 weeks (or £750 for 10-working-day priority), pushing licence application back to around November 2025 for a 6 April 2026 start.",
+    "If no sponsor licence is held yet, a medium or large Worker licence adds £1,682 and typically takes under 8 weeks (or £750 for 10-working-day priority), so start the licence process well ahead of the target start date.",
     "Immigration Skills Charge exemption conclusion: does not apply because Switzerland is not in the EU and the transfer is from a Swiss employer rather than an EU business operating in the EU, so the full £1,320/year charge applies.",
     "Secondment Worker and Service Supplier visas are not applicable because this is an intra-group transfer to the employer's own UK branch rather than a contract for a UK client.",
+    "All children are assumed to be under 18 when they apply, as the employee model does not store ages.",
+    "Dependants are assumed to apply from outside the UK together with the main applicant (2 years + 14 days).",
+    "Assumes the employer pays dependants' visa and health surcharge costs as a policy choice.",
 )
+
+DEPENDANT_VISA_SOURCE = Source(
+    label="GOV.UK: Senior or Specialist Worker - partner and children",
+    url="https://www.gov.uk/senior-specialist-worker-visa/your-partner-and-children",
+    highlight="complete a separate application and pay the visa fee",
+)
+PARTNER_IHS_SOURCE = Source(
+    label="GOV.UK: Pay for UK healthcare as part of your immigration application",
+    url="https://www.gov.uk/healthcare-immigration-application/how-much-pay",
+    highlight="£1,035 per year for all other visa and immigration applications",
+)
+CHILD_IHS_SOURCE = Source(
+    label="GOV.UK: Pay for UK healthcare as part of your immigration application",
+    url="https://www.gov.uk/healthcare-immigration-application/how-much-pay",
+    highlight="under the age of 18 at time of application",
+)
+
+DEPENDANT_VISA_FEE_GBP = Decimal("819.00")
+
+PARTNER_IHS_2YR_GBP = Decimal("1035.00") * Decimal("2")
+PARTNER_IHS_HALF_YEAR_GBP = Decimal("517.50")
+PARTNER_COST_GBP: Decimal = (
+    DEPENDANT_VISA_FEE_GBP + PARTNER_IHS_2YR_GBP + PARTNER_IHS_HALF_YEAR_GBP
+)
+
+CHILD_IHS_2YR_GBP = Decimal("776.00") * Decimal("2")
+CHILD_IHS_HALF_YEAR_GBP = Decimal("388.00")
+CHILD_COST_GBP: Decimal = (
+    DEPENDANT_VISA_FEE_GBP + CHILD_IHS_2YR_GBP + CHILD_IHS_HALF_YEAR_GBP
+)
+
+def immigration_cost_for_employee(employee) -> Decimal:
+    total = IMMIGRATION_COST_TOTAL_GBP
+    if employee.family in (Family.PARTNER, Family.PARTNER_CHILDREN):
+        total += PARTNER_COST_GBP
+    if employee.family == Family.PARTNER_CHILDREN:
+        total += CHILD_COST_GBP * Decimal(employee.children)
+
+    return total
+
+# From SSW_DECISION_SOURCE: about 3 weeks for a decision from outside the UK.
+VISA_LEAD_TIME_DAYS = 21
+
+def immigration_breakdown(employee) -> tuple[ImmigrationCostLine, ...]:
+    lines: list[ImmigrationCostLine] = list(IMMIGRATION_COST_LINES)
+
+    if employee.family in (Family.PARTNER, Family.PARTNER_CHILDREN):
+        lines.append(
+            ImmigrationCostLine(
+                item="Partner: visa fee and health surcharge",
+                who_pays="Employer (assumed)",
+                amount_gbp=PARTNER_COST_GBP,
+                source=(
+                    DEPENDANT_VISA_SOURCE,
+                    PARTNER_IHS_SOURCE,
+                    IMMIGRATION_HEALTH_SURCHARGE_SOURCE,
+                ),
+            )
+        )
+
+    if employee.family == Family.PARTNER_CHILDREN and employee.children > 0:
+        children_count = int(employee.children)
+        total_children_gbp = (CHILD_COST_GBP * Decimal(children_count)).quantize(
+            PENNY, rounding=ROUND_HALF_UP
+        )
+        lines.append(
+            ImmigrationCostLine(
+                item=f"Children: {children_count} × £{CHILD_COST_GBP:,.2f}",
+                who_pays="Employer (assumed)",
+                amount_gbp=total_children_gbp,
+                source=(
+                    DEPENDANT_VISA_SOURCE,
+                    CHILD_IHS_SOURCE,
+                    IMMIGRATION_HEALTH_SURCHARGE_SOURCE,
+                ),
+            )
+        )
+
+    return tuple(lines)
