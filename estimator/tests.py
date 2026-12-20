@@ -341,7 +341,7 @@ class ViewAndUrlTests(TestCase):
         }
 
     def test_get_cost_estimate_returns_200_with_button_and_initial_salary(self):
-        response = self.client.get(reverse("estimator:cost_estimate"))
+        response = self.client.get(f"{reverse('estimator:cost_estimate')}?mode=individual")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Calculate")
         self.assertContains(response, "150000.00")

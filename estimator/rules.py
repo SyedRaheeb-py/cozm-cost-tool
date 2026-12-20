@@ -198,6 +198,11 @@ HOUSING_ASSUMPTION = (
     "(Single £2,500, Partner £3,000, Partner and children £3,800)"
 )
 
+SWISS_TAX_PARTNER_ASSUMPTION = (
+    "Partner family status is mapped to the married ESTV tax estimate table "
+    "as a working assumption."
+)
+
 def estimate_swiss_tax(gross_chf: Decimal | int | float | str, family: str) -> Decimal:
     gross = Decimal(str(gross_chf))
     if gross <= 0:

@@ -1,27 +1,127 @@
-from django.shortcuts import render
+from datetime import date
+
+from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from decimal import Decimal, ROUND_HALF_UP
 from django.views.decorators.http import require_POST
 from django.urls import reverse
 
 from .calculator import GrossUpConvergenceError, build_cost_table_result, PENNY
-from .forms import AssignmentCostForm, cleaned_data_to_calculator_inputs
-from .immigration import IMMIGRATION_ASSUMPTIONS, IMMIGRATION_COST_LINES, IMMIGRATION_COST_TOTAL_GBP, IMMIGRATION_ROUTES
+from .forms import AssignmentCostForm, cleaned_data_to_calculator_inputs, MatchForm, GroupCriteriaForm
+from .immigration import IMMIGRATION_ASSUMPTIONS, IMMIGRATION_COST_LINES, IMMIGRATION_COST_TOTAL_GBP, IMMIGRATION_ROUTES, immigration_breakdown
+from .models import Employee
+from .state import employee_choices, criteria_from_form, current_selection, save_selection
+from .group import all_estimates, Assumptions, estimate_group
+from .selection import rank_matches, evaluate_team, suggest_team
+from .presenters import build_team_rows, sort_rows, split_excluded
 
 def cost_estimate_view(request: HttpRequest) -> HttpResponse:
-    result = None
-
-    if request.method =="POST":
-        form = AssignmentCostForm(request.POST)
-        if form.is_valid():
-            calculator_inputs = cleaned_data_to_calculator_inputs(form.cleaned_data)
-            try:
-                result = build_cost_table_result(**calculator_inputs)
-            except GrossUpConvergenceError as e:
-                form.add_error(None, str(e))
-
+    if request.method == "POST" and not request.POST.get("action"):
+        mode = "individual"
     else:
-        form = AssignmentCostForm()
+        mode = "individual" if request.GET.get("mode") == "individual" else "group"
+
+    result = None
+    form = AssignmentCostForm()
+    own_figures_open = False
+    employee_choices_list = []
+    employee_query = ""
+    employee_error = None
+    today = date.today()
+    match_form = MatchForm(today=today)
+    match_result = None
+
+    group_form = GroupCriteriaForm(today=today)
+    selection=None
+    team_rows = []
+    active_sort = "default"
+    excluded_other = []
+    excluded_filter_counts = []
+    over_by_gbp = None
+    expired_team_message = None
+
+    if mode == "individual":
+        employee_choices_list = employee_choices()
+        if "employee" in request.GET:
+            employee_query = (request.GET.get("employee") or "").strip()
+            if employee_query:
+                emp = Employee.objects.filter(employee_id=employee_query).first()
+                if emp is not None:
+                    return redirect("estimator:person_detail", employee_id=emp.employee_id)
+                employee_error = f"No employee with id {employee_query}"
+        if request.GET.get("find"):
+            match_form = MatchForm(request.GET, today=today)
+            if match_form.is_valid():
+                max_cost = match_form.cleaned_data["max_cost_gbp"]
+                criteria = criteria_from_form(
+                    match_form.cleaned_data,
+                    today=today,
+                    budget=max_cost,
+                    headcount=5,
+                )
+                match_result = rank_matches(
+                    all_estimates().estimates,
+                    criteria,
+                    max_cost,
+                    limit=5,
+                )
+        if request.method =="POST":
+            form = AssignmentCostForm(request.POST)
+            own_figures_open = True
+            if form.is_valid():
+                calculator_inputs = cleaned_data_to_calculator_inputs(form.cleaned_data)
+                try:
+                    result = build_cost_table_result(**calculator_inputs)
+                except GrossUpConvergenceError as e:
+                    form.add_error(None, str(e))
+    else:
+        had_saved_team = "team" in request.session
+        saved = current_selection(request.session, today=today) if had_saved_team else None
+        if had_saved_team and saved is None:
+            expired_team_message = "Your saved start date has passed. Choose a new one."
+
+        if request.method == "POST":
+            group_form = GroupCriteriaForm(request.POST, today=today)
+            action = request.POST.get("action", "")
+            if group_form.is_valid():
+                criteria = criteria_from_form(
+                    group_form.cleaned_data,
+                    today=today,
+                    budget=group_form.cleaned_data["budget_gbp"],
+                    headcount=group_form.cleaned_data["headcount"],
+                )
+                if action == "update":
+                    chosen_ids = request.POST.getlist("selected")
+                    save_selection(request.session, criteria, "manual", chosen_ids)
+                    return redirect(f"{reverse('estimator:cost_estimate')}?mode=group")
+                if action == "suggest":
+                    save_selection(request.session, criteria, "suggested", [])
+                    return redirect(f"{reverse('estimator:cost_estimate')}?mode=group")
+            elif saved is not None:
+                selection = saved.selection
+                criteria = saved.criteria
+        elif saved is not None:
+            selection = saved.selection
+            criteria = saved.criteria
+            group_form = GroupCriteriaForm(
+                initial={
+                    "headcount": criteria.headcount,
+                    "budget_gbp": criteria.budget_gbp,
+                    "start_date": criteria.start_date,
+                    "department": criteria.department or "",
+                    "seniority": criteria.seniority or "",
+                    "skill": criteria.skill or "",
+                },
+                today=today,
+            )
+
+        
+        if selection is not None and not selection.within_budget:
+            over_by_gbp = abs(selection.difference_gbp)
+        if selection is not None:
+            raw_rows = build_team_rows(selection, criteria)
+            team_rows, active_sort = sort_rows(raw_rows, request.GET.get("sort", ""))
+            excluded_other, excluded_filter_counts = split_excluded(selection.excluded or [])
 
     voice_result_totals = None
     if result is not None:
@@ -36,11 +136,26 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
         request,
         "estimator/cost_estimate.html",
         {
+            "mode": mode,
             "form": form,
             "result": result,
+            "employee_choices":employee_choices_list,
+            "employee_query": employee_query,
+            "employee_error": employee_error,
             "active_tab": "cost_estimate",
             "voice_result_totals": voice_result_totals,
             **base_voice_context(),
+            "match_form": match_form,
+            "match_result": match_result,
+            "own_figures_open": own_figures_open,
+            "group_form": group_form,
+            "selection": selection,
+            "team_rows": team_rows,
+            "active_sort": active_sort,
+            "excluded_other": excluded_other,
+            "excluded_filter_counts": excluded_filter_counts,
+            "over_by_gbp": over_by_gbp,
+            "expired_team_message": expired_team_message,
         },
     )
 
@@ -111,4 +226,35 @@ def cost_estimate_json_view(request: HttpRequest) -> JsonResponse:
             "two_year_total_gbp": fmt_penny(result.two_year_total_gbp),
             "multiple_of_home_pay": fmt_penny(result.multiple_of_home_pay),
         }
+    )
+
+def person_detail_view(request: HttpRequest, employee_id: str) -> HttpResponse:
+    employee = get_object_or_404(Employee, employee_id=employee_id)
+    group_result = estimate_group([employee], Assumptions())
+
+    estimate = group_result.estimates[0] if group_result.estimates else None
+    estimate_error = None
+    if estimate is None:
+        estimate_error = "Cost estimate could not be generated for this employee."
+    elif getattr(estimate, "error", None):
+        estimate_error = estimate.error
+
+    immigration_lines = immigration_breakdown(employee)
+    immigration_total_gbp = sum(
+        (line.amount_gbp for line in immigration_lines),
+        Decimal("0.00"),
+    )
+
+    return render(
+        request,
+        "estimator/person.html",
+        {
+            "active_tab": "cost_estimate",
+            "employee": employee,
+            "estimate": estimate,
+            "estimate_error": estimate_error,
+            "immigration_lines": immigration_lines,
+            **base_voice_context(),
+            "immigration_total_gbp": immigration_total_gbp,
+        },
     )
