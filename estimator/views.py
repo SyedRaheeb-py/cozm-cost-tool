@@ -12,8 +12,9 @@ from .immigration import IMMIGRATION_ASSUMPTIONS, IMMIGRATION_COST_LINES, IMMIGR
 from .models import Employee
 from .state import employee_choices, criteria_from_form, current_selection, save_selection
 from .group import all_estimates, Assumptions, estimate_group
-from .selection import rank_matches, evaluate_team, suggest_team
+from .selection import rank_matches
 from .presenters import build_team_rows, sort_rows, split_excluded
+from .analytics import team_analytics
 
 def cost_estimate_view(request: HttpRequest) -> HttpResponse:
     if request.method == "POST" and not request.POST.get("action"):
@@ -256,5 +257,77 @@ def person_detail_view(request: HttpRequest, employee_id: str) -> HttpResponse:
             "immigration_lines": immigration_lines,
             **base_voice_context(),
             "immigration_total_gbp": immigration_total_gbp,
+        },
+    )
+
+def analytics_view(request: HttpRequest) -> HttpResponse:
+    today = date.today()
+    had_saved_team = "team" in request.session
+    saved = current_selection(request.session, today=today) if had_saved_team else None
+
+    if saved is None or saved.selection is None:
+        return render(
+            request,
+            "estimator/analytics.html",
+            {
+                "active_tab": "analytics",
+                "analytics": None,
+                "chart_data": None,
+                "expired_team_message": (
+                    "Your saved start date has passed. Choose a new one."
+                    if had_saved_team
+                    else None
+                ),
+                **base_voice_context(),
+            },
+        )
+
+    analytics = team_analytics(saved.selection)
+    budget_delta_gbp = analytics.budget_gbp - analytics.total_gbp
+    within_budget = budget_delta_gbp >= Decimal("0")
+
+    bar_order = [
+        ("Home pay", "Home pay"),
+        ("UK tax and employer charges", "UK tax and social security"),
+        ("Assignment benefits", "Benefits"),
+        ("Immigration", "Immigration"),
+        ("Deductions", "Swiss deductions"),
+    ]
+    money_bars = [
+        {
+            "key": key,
+            "label": label,
+            "amount_gbp": float(analytics.component_totals_gbp.get(key, Decimal("0"))),
+        }
+        for key, label in bar_order
+    ]
+
+    dept_slices = [
+        {
+            "label": dept.department,
+            "amount_gbp": float(dept.total_gbp),
+            "share_pct": float(dept.share_pct),
+            "headcount": dept.headcount,
+        }
+        for dept in analytics.by_department[:5]
+    ]
+
+    chart_data = {
+        "money_bars": money_bars,
+        "departments": dept_slices,
+    }
+
+    return render(
+        request,
+        "estimator/analytics.html",
+        {
+            "active_tab": "analytics",
+            "analytics": analytics,
+            "budget_delta_gbp": abs(budget_delta_gbp),
+            "within_budget": within_budget,
+            "chart_data": chart_data,
+            "criteria": saved.criteria,
+            "expired_team_message": None,
+            **base_voice_context(),
         },
     )

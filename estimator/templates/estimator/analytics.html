@@ -1,0 +1,176 @@
+{% extends "estimator/base.html" %}
+{% load static %}
+{% block title %}Analytics - UK / Swiss Assignment Estimator{% endblock %}
+
+{% block content %}
+    {% if expired_team_message %}
+        <div class="alert alert-info py-2 small" role="alert">{{ expired_team_message }}</div>
+    {% endif %}
+
+    {% if not analytics or analytics.team_size == 0 %}
+        <div class="card app-card">
+            <div class="card-body">
+                <p class="mb-2">Suggest a team first.</p>
+                <a href="{% url 'estimator:cost_estimate' %}?mode=group" class="btn app-btn-teal btn-sm">
+                    Go to Cost estimate
+                </a>
+            </div>
+        </div>
+    {% else %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <p class="text-muted small mb-0">
+                Team of {{ analytics.team_size }} &middot; saved on Cost estimate
+            </p>
+            <a href="{% url 'estimator:cost_estimate' %}?mode=group" class="btn btn-outline-secondary btn-sm">
+                Change team
+            </a>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <div class="card app-card h-100">
+                    <div class="card-body">
+                        <div class="app-kpi-label">Team cost</div>
+                        <div class="app-kpi-value">&pound;{{ analytics.total_gbp|floatformat:"2g" }}</div>
+                        <div class="app-kpi-note">Budget &pound;{{ analytics.budget_gbp|floatformat:"2g" }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card app-card h-100">
+                    <div class="card-body">
+                        <div class="app-kpi-label">Budget used</div>
+                        <div class="app-kpi-value">{{ analytics.budget_used_pct|floatformat:"1f" }}%</div>
+                        <div class="app-kpi-note">
+                            {% if within_budget %}
+                                Under by &pound;{{ budget_delta_gbp|floatformat:"2g" }}
+                            {% else %}
+                                Over by &pound;{{ budget_delta_gbp|floatformat:"2g" }}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card app-card h-100">
+                    <div class="card-body">
+                        <div class="app-kpi-label">Average per person</div>
+                        <div class="app-kpi-value">&pound;{{ analytics.average_cost_gbp|floatformat:"2g" }}</div>
+                        <div class="app-kpi-note">
+                            Range: &pound;{{ analytics.cheapest_cost_gbp|floatformat:"2g" }} &ndash; &pound;{{ analytics.most_expensive_cost_gbp|floatformat:"2g" }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="alert alert-light border small mb-4">
+            UK tax &pound;{{ analytics.total_gross_up_tax_gbp|floatformat:"2g" }}, of which
+            <strong>&pound;{{ analytics.total_tax_on_tax_gbp|floatformat:"2g" }} ({{ analytics.tax_on_tax_share_pct|floatformat:"1f" }}%)</strong>
+            is tax on tax, because the employer covers the employee&rsquo;s UK tax.
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-lg-7">
+                <div class="card app-card h-100">
+                    <div class="card-body">
+                        <h2 class="h6 fw-bold mb-1">Where the money goes</h2>
+                        <p class="text-muted small mb-3" id="money-chart-finding">
+                            Breakdown of two-year employer cost, with Swiss deductions shown as negative.
+                        </p>
+                        <div style="position: relative; height: 280px;">
+                            <canvas
+                                id="money-breakdown-chart"
+                                aria-label="Horizontal bar chart showing where the team assignment money goes, including negative Swiss deductions"
+                                role="img"
+                            ></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="card app-card h-100">
+                    <div class="card-body">
+                        <h2 class="h6 fw-bold mb-1">Cost by department</h2>
+                        <p class="text-muted small mb-3" id="dept-chart-finding">
+                            Share of total two-year employer cost across the top departments.
+                        </p>
+                        <div style="position: relative; height: 280px;">
+                            <canvas
+                                id="department-donut-chart"
+                                aria-label="Donut chart showing assignment cost by department, largest first"
+                                role="img"
+                            ></canvas>
+                        </div>
+                        <ul id="department-legend" class="list-unstyled small mb-0 mt-3"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card app-card mb-3">
+            <div class="card-body">
+                <h2 class="h6 fw-bold mb-3">Five most expensive people</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th class="text-end text-nowrap">2-year cost</th>
+                                <th class="text-end text-nowrap">Multiple</th>
+                                <th>Why they cost more</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in analytics.top_expensive %}
+                                <tr>
+                                    <td class="text-nowrap">
+                                        <a href="{% url 'estimator:person_detail' entry.estimate.employee.employee_id %}">
+                                            {{ entry.estimate.employee.full_name }}
+                                        </a>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        &pound;{{ entry.estimate.two_year_total_gbp|floatformat:"2g" }}
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        {{ entry.estimate.multiple_of_home_pay|floatformat:"2g" }}x
+                                    </td>
+                                    <td>{{ entry.reason }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-muted small mb-4">
+            Every cost covers the fixed 2-year assignment, including immigration for the employee and their family.
+        </div>
+
+        {% if analytics.assumptions %}
+            <details class="card app-card mb-4">
+                <summary class="card-body fw-semibold small" style="cursor: pointer;">
+                    Assumptions ({{ analytics.assumptions|length }})
+                </summary>
+                <div class="card-body pt-0 small text-muted">
+                    <ul class="mb-0">
+                        {% for assumption in analytics.assumptions %}
+                            <li>{{ assumption }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </details>
+        {% endif %}
+        
+        {{ chart_data|json_script:"analytics-data" }}
+    {% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+    {% if analytics and analytics.team_size > 0 %}
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+        <script src="{% static 'estimator/js/analytics.js' %}" defer></script>
+    {% endif %}
+{% endblock %}

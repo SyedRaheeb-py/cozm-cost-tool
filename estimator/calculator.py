@@ -268,6 +268,8 @@ class CostTableResult:
     assumptions: tuple[str, ...]
     year_1_gross_up_tax_gbp: Decimal
     year_2_gross_up_tax_gbp: Decimal
+    gross_up_tax_gbp: Decimal
+    tax_on_tax_gbp: Decimal
     two_year_home_pay_gbp: Decimal
 
     def component_totals(self) -> dict[str, Decimal]:
@@ -496,6 +498,11 @@ def build_cost_table_result(
         "The real Swiss employee contributions paid under the PDA1 equal the hypothetical deduction, so they cancel.",
         "The Swiss tax is entered from the ESTV calculator; re-run it if salary or bonus changes.",
     )
+    gross_up_total_gbp = gross_up_y1 + gross_up_y2
+    tax_on_tax_gbp = (
+        (gross_up_y1 - calculate_uk_income_tax(i_year_1))
+        + (gross_up_y2 - calculate_uk_income_tax(i_year_2))
+    )
     return CostTableResult(
         sections=sections,
         year_1_total_gbp=year_1_total,
@@ -505,5 +512,7 @@ def build_cost_table_result(
         assumptions=assumptions,
         year_1_gross_up_tax_gbp=gross_up_y1,
         year_2_gross_up_tax_gbp=gross_up_y2,
+        gross_up_tax_gbp=gross_up_total_gbp,
+        tax_on_tax_gbp=tax_on_tax_gbp,
         two_year_home_pay_gbp=two_years_home_pay,
     )

@@ -8,4 +8,5 @@ urlpatterns = [
     path("immigration/", views.immigration_view, name="immigration"),
     path("estimate/json/", views.cost_estimate_json_view, name="cost_estimate_json"),
     path("people/<str:employee_id>/", views.person_detail_view, name="person_detail"),
+    path("analytics/", views.analytics_view, name="analytics"),
 ]

@@ -29,6 +29,11 @@
                             <button type="submit" name="action" value="suggest" class="btn app-btn-teal">Suggest team</button>
                             <button type="submit" name="action" value="update" class="btn btn-outline-secondary">Update team</button>
                         </div>
+                        <div class="col-12">
+                            <div class="form-text small mt-1">
+                                Priority (e.g: a performance rating or manager ranking) is used to rank people. This is supplied by the client.
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -81,7 +86,7 @@
                     </div>
                     <div class="col-md-3">
                         <div class="card app-card h-100"><div class="card-body">
-                            <div class="app-kpi-label">Average fit</div>
+                            <div class="app-kpi-label">Average priority</div>
                             <div class="app-kpi-value">{{ selection.average_fit|floatformat:"1f" }}</div>
                             <div class="app-kpi-note">{{ selection.team|length }} selected</div>
                         </div></div>
@@ -103,7 +108,7 @@
                                         <th>Role</th>
                                         <th>Department</th>
                                         <th>Seniority</th>
-                                        <th class="text-end"><a href="?mode=group&sort={% if active_sort == 'fit' %}-fit{% else %}fit{% endif %}">Fit</a></th>
+                                        <th class="text-end"><a href="?mode=group&sort={% if active_sort == 'fit' %}-fit{% else %}fit{% endif %}">Priority</a></th>
                                         <th class="text-nowrap"><a href="?mode=group&sort={% if active_sort == 'start' %}-start{% else %}start{% endif %}">Earliest start</a></th>
                                         <th class="text-end"><a href="?mode=group&sort={% if active_sort == 'cost' %}-cost{% else %}cost{% endif %}">2-yr cost</a></th>
                                         <th class="text-end text-nowrap"><a href="?mode=group&sort={% if active_sort == 'multiple' %}-multiple{% else %}multiple{% endif %}">Multiple</a></th>
@@ -245,7 +250,7 @@
                                     <tr>
                                         <th>Name</th>
                                         <th>Role</th>
-                                        <th class="text-end">Fit</th>
+                                        <th class="text-end">Priority</th>
                                         <th>Earliest start</th>
                                         <th class="text-end">2-year cost</th>
                                         <th></th>
