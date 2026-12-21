@@ -231,3 +231,46 @@ body {
 [data-sortable-table] td:last-child {
     padding-right: 0.25rem;
 }
+
+.app-search-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 4px;
+    max-height: 320px;
+    overflow-y: auto;
+    z-index: 1050;
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    border-radius: 0.375rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12);
+}
+
+.app-search-item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    cursor: pointer;
+}
+
+.app-search-name,
+.app-search-meta {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.app-search-item.active,
+.app-search-item:hover {
+    background: var(--gray-100);
+    color: #111827;
+}
+
+.app-search-id {
+    margin-left: auto;
+    color: #6c757d;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}

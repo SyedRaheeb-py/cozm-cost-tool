@@ -12,7 +12,7 @@
     </ul>
 
     {% if mode == "group" %}
-        <form method="post" action="?mode=group">
+        <form id="group-form" method="post" action="?mode=group">
             {% csrf_token %}
             <div class="card app-card mb-4">
                 <div class="card-body">
@@ -26,7 +26,7 @@
                             </div>
                         {% endfor %}
                         <div class="col-12 d-flex gap-2 mt-3">
-                            <button type="submit" name="action" value="suggest" class="btn app-btn-teal">Suggest team</button>
+                            <button id="suggest-team-btn" type="submit" name="action" value="suggest" class="btn app-btn-teal">Suggest team</button>
                             <button type="submit" name="action" value="update" class="btn btn-outline-secondary">Update team</button>
                         </div>
                         <div class="col-12">
@@ -166,20 +166,18 @@
                             <input type="hidden" name="mode" value="individual">
                             <div class="col-sm-8">
                                 <label for="employee-input" class="form-label small fw-semibold mb-1">Employee</label>
-                                <input
-                                    id="employee-input"
-                                    type="text"
-                                    name="employee"
-                                    list="employee-list"
-                                    value="{{ employee_query }}"
-                                    class="form-control"
-                                    placeholder="e.g. E042"
-                                >
-                                <datalist id="employee-list">
-                                    {% for emp_id, label in employee_choices %}
-                                        <option value="{{ emp_id }}" label="{{ label }}"></option>
-                                    {% endfor %}
-                                </datalist>
+                                <div class="position-relative">
+                                    <input
+                                        id="employee-input"
+                                        type="text"
+                                        name="employee"
+                                        value="{{ employee_query }}"
+                                        class="form-control"
+                                        autocomplete="off"
+                                        placeholder="Name or ID, e.g. Monika or E001"
+                                    >
+                                    <ul id="employee-results" class="list-group app-search-results d-none" role="listbox"></ul>
+                                </div>
                             </div>
                             <div class="col-sm-4">
                                 <button type="submit" class="btn app-btn-teal w-100">Show estimate</button>
@@ -386,5 +384,11 @@
                 </div>
             </div>
         </details>
+        {{ employee_search|json_script:"employee-search-data" }}
     {% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+    {% load static %}
+    <script src="{% static 'estimator/js/employee_search.js' %}" defer></script>
 {% endblock %}

@@ -25,6 +25,9 @@
     let cachedResult = pageResultEl ? JSON.parse(pageResultEl.textContent) : null;
 
     const costForm = document.getElementById("assignment-cost-form");
+    const groupForm = document.getElementById("group-form");
+    const suggestBtn = document.getElementById("suggest-team-btn");
+    const PENDING_KEY = "pendingVoice";
     const invalidateCachedResult = () => {
         cachedResult = null;
     };
@@ -76,6 +79,19 @@
             utterance.onerror = onEndCallback; 
         }
         window.speechSynthesis.speak(utterance);
+    };
+
+    const needsTeamFirst = () => Boolean(!team && groupForm && suggestBtn);
+
+    const suggestTeamThenAnswer = (name, tab, text) => {
+        try {
+            sessionStorage.setItem(PENDING_KEY, JSON.stringify({ name, tab, text }));
+        } catch (_err) {
+            
+        }
+        speak("Suggesting a team with the current inputs…", () => {
+            groupForm.requestSubmit(suggestBtn);
+        });
     };
 
     const handleCostQuestion = async (transcript, intentName = "total") => {
@@ -144,6 +160,10 @@
             });
         },
         summary: (text) => {
+            if (needsTeamFirst()) {
+                suggestTeamThenAnswer("summary", null, text);
+                return;
+            }
             if (team) {
                 const statusPhrase = team.within_budget
                     ? `within budget by ${formatGbp(team.difference_gbp)}`
@@ -158,9 +178,16 @@
                 speak(buildCostSentence(cachedResult, text, "total"));
                 return;
             }
+            if (costForm) {
+                return handleCostQuestion(text, "total");
+            }
             speak("Choose a team on the Group page first.");
         },
-        budget: () => {
+        budget: (text) => {
+            if (needsTeamFirst()) {
+                suggestTeamThenAnswer("budget", null, text);
+                return;
+            }
             if (!team) {
                 speak("Choose a team on the Group page first.");
                 return;
@@ -170,14 +197,22 @@
                 : `over budget by ${formatGbp(team.difference_gbp)}`;
             speak(`The budget is ${formatGbp(team.budget_gbp)}, and the team is ${phrase}.`);
         },
-        how_many: () => {
+        how_many: (text) => {
+            if (needsTeamFirst()) {
+                suggestTeamThenAnswer("how_many", null, text);
+                return;
+            }
             if (!team) {
                 speak("Choose a team on the Group page first.");
                 return;
             }
             speak(`There are ${team.team_size} people on the team.`);
         },
-        most_expensive: () => {
+        most_expensive: (text) => {
+            if (needsTeamFirst()) {
+                suggestTeamThenAnswer("most_expensive", null, text);
+                return;
+            }
             if (!team || !team.most_expensive_name) {
                 speak("Choose a team on the Group page first.");
                 return;
@@ -193,9 +228,15 @@
         year_two: (text) => handleCostQuestion(text, "year_two"),
         multiple: (text) => handleCostQuestion(text, "multiple"),
         total: async (text) => {
-            if (!cachedResult && !costForm && team) {
-                speak(`The team total over two years is ${formatGbp(team.total_gbp)}.`);
-                return;
+            if (!cachedResult && !costForm) {
+                if (needsTeamFirst()) {
+                    suggestTeamThenAnswer("total", null, text);
+                    return;
+                }
+                if (team) {
+                    speak(`The team total over two years is ${formatGbp(team.total_gbp)}.`);
+                    return;
+                }
             }
             await handleCostQuestion(text, "total");
         },
@@ -344,4 +385,40 @@
 
         recognition.start();
     });
+
+    const resumePendingVoice = () => {
+        let raw = null;
+        try {
+            raw = sessionStorage.getItem(PENDING_KEY);
+            sessionStorage.removeItem(PENDING_KEY);
+        } catch (_err) {
+            return;
+        }
+        if (!raw) return;
+
+        let pending = null;
+        try {
+            pending = JSON.parse(raw);
+        } catch (_err) {
+            return;
+        }
+        if (!pending || !pending.name) return;
+
+        const text = pending.text || "";
+        const tab = pending.tab || null;
+
+        if (team) {
+            showPanel("Answered");
+            if (userBubble) userBubble.textContent = text;
+            if (methodEl) methodEl.textContent = "via voice (after Suggest team)";
+            const handler = HANDLERS[pending.name] || HANDLERS.unknown;
+            handler(text, tab);
+            return;
+        }
+
+        showPanel("Error");
+        speak("I couldn't build a team with these inputs. Check the form.");
+    };
+    resumePendingVoice();
+
 })();

@@ -14,7 +14,7 @@ from .calculator import GrossUpConvergenceError, build_cost_table_result, PENNY
 from .forms import AssignmentCostForm, cleaned_data_to_calculator_inputs, MatchForm, GroupCriteriaForm
 from .immigration import IMMIGRATION_ASSUMPTIONS, IMMIGRATION_COST_LINES, IMMIGRATION_COST_TOTAL_GBP, IMMIGRATION_ROUTES, immigration_breakdown
 from .models import Employee
-from .state import employee_choices, criteria_from_form, current_selection, save_selection
+from .state import criteria_from_form, current_selection, save_selection
 from .group import all_estimates, Assumptions, estimate_group
 from .selection import rank_matches
 from .presenters import build_team_rows, sort_rows, split_excluded
@@ -30,9 +30,9 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
     result = None
     form = AssignmentCostForm()
     own_figures_open = False
-    employee_choices_list = []
     employee_query = ""
     employee_error = None
+    employee_search = []
     today = date.today()
     match_form = MatchForm(today=today)
     match_result = None
@@ -47,7 +47,15 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
     expired_team_message = None
 
     if mode == "individual":
-        employee_choices_list = employee_choices()
+        employee_search = [
+            {
+                "id": emp.employee_id,
+                "name": emp.full_name,
+                "role": emp.role,
+                "department": emp.get_department_display(),
+            }
+            for emp in Employee.objects.order_by("last_name", "first_name")
+        ]
         if "employee" in request.GET:
             employee_query = (request.GET.get("employee") or "").strip()
             if employee_query:
@@ -147,7 +155,7 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
             "mode": mode,
             "form": form,
             "result": result,
-            "employee_choices":employee_choices_list,
+            "employee_search": employee_search,
             "employee_query": employee_query,
             "employee_error": employee_error,
             "active_tab": "cost_estimate",
