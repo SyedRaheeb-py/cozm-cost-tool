@@ -86,6 +86,17 @@
     const needsTeamFirst = () => Boolean(!team && groupForm && suggestBtn);
 
     const suggestTeamThenAnswer = (name, tab, text) => {
+        if (!groupForm || !suggestBtn) {
+            speak("Choose a team on the Group page first.");
+            return;
+        }
+        if (typeof groupForm.checkValidity === "function" && !groupForm.checkValidity()) {
+            if (typeof groupForm.reportValidity === "function") {
+                groupForm.reportValidity();
+            }
+            speak("Check the team inputs before suggesting a team.");
+            return;
+        }
         try {
             sessionStorage.setItem(PENDING_KEY, JSON.stringify({ name, tab, text }));
         } catch (_err) {

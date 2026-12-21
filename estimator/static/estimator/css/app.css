@@ -254,11 +254,17 @@ body {
     cursor: pointer;
 }
 
-.app-search-name,
-.app-search-meta {
+.app-search-name {
+    flex-shrink: 0;
     white-space: nowrap;
+}
+
+.app-search-meta {
+    min-width: 0;
+    flex: 1 1 auto;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .app-search-item.active,
