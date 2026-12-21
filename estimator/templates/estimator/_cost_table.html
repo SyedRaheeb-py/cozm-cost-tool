@@ -78,6 +78,12 @@
                                 <div class="mb-1">
                                     {% include "estimator/_source_link.html" with source=source %}
                                 </div>
+                            {% empty %}
+                                <span
+                                    class="text-muted small"
+                                    data-bs-toggle="tooltip"
+                                    title="Supplied by the client, for example salary, bonus and the exchange rate. Not taken from a government source."
+                                >Client input</span>
                             {% endfor %}
                         </td>
                     </tr>

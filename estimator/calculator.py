@@ -30,6 +30,26 @@ from .rules import (
 
 PENNY = Decimal("0.01")
 
+BENEFIT_EXPLANATIONS: dict[str, str] = {
+    "Housing allowance": (
+        "Rent the employer pays for the London home. It is a taxable benefit in kind, "
+        "valued at the rent paid, so it is added to taxable income before the gross-up."
+    ),
+    "Relocation cash allowance": (
+        "Cash paid to the employee for the move. A cash allowance is taxed like salary, "
+        "so all of it is taxable and goes into the gross-up."
+    ),
+    "Moving costs": (
+        "Flights and shipping the employer pays directly. Qualifying relocation costs "
+        "are tax-free up to £8,000 per move."
+    ),
+    "Temporary housing": (
+        "Short-term accommodation for the first weeks. It shares the same £8,000 "
+        "relocation exemption as moving costs, so only the part above what is left of "
+        "the £8,000 is taxable."
+    ),
+}
+
 def calculate_personal_allowance(income: Decimal) -> Decimal:
     """
     Calculates the remaining personal allowance for a given income, tapering above £100,000
@@ -392,6 +412,7 @@ def build_cost_table_result(
                 tag=primary.tag,
                 sources=(primary.source,),
                 note=note,
+                explanation=BENEFIT_EXPLANATIONS.get(name, ""),
             )
         )
 
@@ -483,6 +504,11 @@ def build_cost_table_result(
                 year_2_gbp=-hypothetical_swiss_tax_gbp,
                 tag="",
                 sources=(ESTV_CALCULATOR_SOURCE,),
+                explanation=(
+                    "Under tax equalisation the employee pays the Swiss income tax they "
+                    "would have paid at home, deducted from their pay. The employer then "
+                    "pays the actual UK tax, so this reduces the employer's cost."
+                ),
             ),
             CostTableRow(
                 label="Hypothetical Swiss social security",
@@ -490,6 +516,12 @@ def build_cost_table_result(
                 year_2_gbp=-swiss_social_sec_gbp,
                 tag="",
                 sources=(SWISS_SOCIAL_SECURITY_RATES_SOURCE,),
+                explanation=(
+                    "The employee's own Swiss contributions (AHV/IV/EO and ALV), "
+                    "deducted from their pay as they would be at home. This offsets the "
+                    "Swiss social security row above, which the employer pays to "
+                    "Switzerland under the PDA1."
+                ),
             ),
         ),
     )
