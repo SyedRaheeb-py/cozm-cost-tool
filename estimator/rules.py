@@ -149,7 +149,7 @@ HS212_SOURCE = Source(
 SWISS_SOCIAL_SECURITY_RATES_SOURCE = Source(
     label="Swiss social security contributions (PDF)",
     short_label="Swiss AHV/IV/EO PDF",
-    url="https://sozialversicherungen.admin.ch/de/d/6877/download#page=1",
+    url="https://sozialversicherungen.admin.ch/de/d/6877/download?version=20#page=1",
     category="Social security",
     last_checked=CHECKED_ON,
     used_for="Swiss AHV/IV/EO employee contribution rate",
@@ -158,7 +158,7 @@ SWISS_SOCIAL_SECURITY_RATES_SOURCE = Source(
 SWISS_ALV_SOURCE = Source(
     label="Swiss social security contributions (PDF)",
     short_label="Swiss ALV PDF",
-    url="https://sozialversicherungen.admin.ch/de/d/6877/download#page=1",
+    url="https://sozialversicherungen.admin.ch/de/d/6877/download?version=20#page=1",
     category="Social security",
     last_checked=CHECKED_ON,
     used_for="Swiss ALV unemployment contribution rate and ceiling",
