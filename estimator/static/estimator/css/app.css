@@ -39,8 +39,61 @@ body {
 }
 
 .app-header {
+    background: linear-gradient(135deg, #0f172a 0%, #134e4a 55%, #0d9488 100%);
+    color: #ffffff;
+    border-bottom-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.app-header .container {
+    padding-top: 1.05rem !important;
+    padding-bottom: 1.05rem !important;
+}
+
+.app-header .navbar-brand {
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+}
+
+.app-header .navbar-brand:hover {
+    color: #ffffff;
+}
+
+.app-nav .nav-link {
+    color: rgba(255, 255, 255, 0.75);
+    border-radius: 999px;
+    font-weight: 500;
+    font-size: 0.975rem;
+    padding: 0.45rem 1rem;
+}
+
+.app-nav .nav-link:hover,
+.app-nav .nav-link:focus-visible {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.app-nav .nav-link.active,
+.app-nav .nav-link.active:hover,
+.app-nav .nav-link.active:focus-visible {
+    color: #0f172a;
     background-color: #ffffff;
-    border-bottom: 1px solid var(--gray-200);
+    font-weight: 600;
+}
+
+.app-header .btn-outline-light {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+.app-header .btn-outline-light:hover,
+.app-header .btn-outline-light:focus-visible {
+    color: #0f172a;
+    background-color: #ffffff;
+    border-color: #ffffff;
+}
+
+.app-header #voice-button {
+    padding: 0.45rem 0.7rem;
 }
 
 .app-tab {
@@ -62,6 +115,17 @@ body {
     background-color: #ffffff;
     border: 1px solid var(--gray-200);
     border-radius: var(--radius);
+}
+
+.app-brand {
+    gap: 0.15rem;
+}
+
+.app-brand-subtitle {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.7);
+    letter-spacing: 0;
 }
 
 .app-btn-teal {

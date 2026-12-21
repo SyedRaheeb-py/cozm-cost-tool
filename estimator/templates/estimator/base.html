@@ -13,22 +13,24 @@
         <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     </head>
     <body>
-        <header class="app-header">
+        <header class="app-header border-bottom">
             <div class="container py-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <div class="d-flex flex-wrap align-items-center gap-4">
-                    <h1 class="h5 fw-bold mb-0">Assignment Cost Tool</h1>
-                    <nav class="d-flex align-items-center gap-2" aria-label="Primary sections">
-                        {% for tab_key, url_name, label in nav_items %}
-                            <a href="{% url url_name %}" class="app-tab {% if active_tab == tab_key %}active{% endif %}">
-                                {{ label }}
-                            </a>
-                        {% endfor %}
+                    <a href="{% url 'estimator:cost_estimate' %}" class="navbar-brand fw-bold text-white text-decoration-none mb-0 d-flex flex-column lh-sm app-brand">
+                        <span class="fw-bold">Assignment Cost Tool</span>
+                        <span class="app-brand-subtitle">Built for The Cozm</span>
+                    </a>
+                    <nav class="nav app-nav" aria-label="Primary">
+                        <a class="nav-link {% if active_tab == 'cost_estimate' %}active{% endif %}" href="{% url 'estimator:cost_estimate' %}">Cost estimate</a>
+                        <a class="nav-link {% if active_tab == 'analytics' %}active{% endif %}" href="{% url 'estimator:analytics' %}">Analytics</a>
+                        <a class="nav-link {% if active_tab == 'immigration' %}active{% endif %}" href="{% url 'estimator:immigration' %}">Immigration</a>
+                        <a class="nav-link {% if active_tab == 'sources' %}active{% endif %}" href="{% url 'estimator:sources' %}">Sources</a>
                     </nav>
                 </div>
                 <button
                     type="button"
                     id="voice-button"
-                    class="btn btn-sm btn-outline-secondary"
+                    class="btn btn-outline-light btn-sm"
                     aria-label="Ask by voice"
                     data-bs-toggle="tooltip"
                     title="Ask by voice"
