@@ -19,6 +19,7 @@ from .group import all_estimates, Assumptions, estimate_group
 from .selection import rank_matches
 from .presenters import build_team_rows, sort_rows, split_excluded
 from .analytics import team_analytics, COMPONENT_DISPLAY_LABELS, COMPARISON_EXCLUDED_COMPONENTS
+from .voice_intent import classify
 
 def cost_estimate_view(request: HttpRequest) -> HttpResponse:
     if request.method == "POST" and not request.POST.get("action"):
@@ -206,6 +207,7 @@ def base_voice_context(request: HttpRequest) -> dict:
             "immigration": reverse("estimator:immigration"),
             "sources": reverse("estimator:sources"),
             "cost_estimate_json": reverse("estimator:cost_estimate_json"),
+            "voice_intent": reverse("estimator:voice_intent"),
         },
         "voice_immigration": {
             "total_gbp": fmt_penny(IMMIGRATION_COST_TOTAL_GBP),
@@ -425,9 +427,16 @@ def voice_team_summary(request: HttpRequest) -> dict | None:
         biggest_cost_label = None
         biggest_cost_gbp = None
 
+    saved_criteria = getattr(saved, "criteria", None)
+    headcount = (
+        saved_criteria.headcount
+        if saved_criteria is not None and getattr(saved_criteria, "headcount", None) is not None
+        else analytics.team_size
+    )
+
     return {
         "team_size": analytics.team_size,
-        "headcount": selection.criteria.headcount if getattr(selection, "criteria", None) else analytics.team_size,
+        "headcount": headcount,
         "total_gbp": fmt_penny(analytics.total_gbp),
         "budget_gbp": fmt_penny(analytics.budget_gbp),
         "difference_gbp": fmt_penny(difference_gbp),
@@ -438,3 +447,12 @@ def voice_team_summary(request: HttpRequest) -> dict | None:
         "biggest_cost_label": biggest_cost_label,
         "biggest_cost_gbp": biggest_cost_gbp,
     }
+
+@require_POST
+def voice_intent_view(request:HttpRequest) -> JsonResponse:
+    text = (request.POST.get("text") or "").strip()
+    if not text:
+        return JsonResponse({"error": "Missing text."}, status=400)
+    text = text[:300]
+    intent, tab, method = classify(text)
+    return JsonResponse({"intent": intent, "tab": tab, "method": method})

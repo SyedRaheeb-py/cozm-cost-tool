@@ -107,7 +107,7 @@
 
             const data = await response.json();
             cachedResult = data;
-            speak(buildCostSentence(data, transcript), () => costForm.submit());
+            speak(buildCostSentence(data, transcript, intentName), () => costForm.submit());
         } catch (e) {
             console.warn("Cost estimate JSON fetch failed:", e);
             speak("Sorry, I couldn't calculate the estimate right now.");
@@ -248,14 +248,55 @@
         return { name: "unknown", tab: null };
     };
 
+    const classifyIntent = async (text) => {
+        const csrfToken = panel?.querySelector('input[name="csrfmiddlewaretoken"]')?.value || "";
+        const endpoint = urls.voice_intent || "voice/intent/";
+        const formData = new FormData();
+        formData.append("text", text);
+        if (csrfToken) {
+            formData.append("csrfmiddlewaretoken", csrfToken);
+        }
+
+        try {
+            const response = await fetch(endpoint, {
+                method: "POST",
+                body: formData,
+            });
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            if (!data || !data.intent) {
+                throw new Error("Invalid intent payload");
+            }
+            return {
+                name: data.intent,
+                tab: data.tab || null,
+                method: data.method === "llm" ? "llm" : "keywords",
+            };
+        } catch (_err) {
+            const fallback = matchIntent(text);
+            return {
+                name: fallback.name,
+                tab: fallback.tab,
+                method: "keywords",
+            };
+        }
+    };
+
     const handleTranscript = async (rawText) => {
         const text = (rawText || "").toLowerCase().trim();
         if (userBubble) userBubble.textContent = text;
-        if (statusEl) statusEl.textContent = "Answered";
+        if (statusEl) statusEl.textContent = "Thinking…";
 
-        const matched = matchIntent(text);
+        const matched = await classifyIntent(text);
+        if (methodEl) {
+            methodEl.textContent = matched.method === "llm" ? "via LLM" : "via keywords";
+        }
         const handler = HANDLERS[matched.name] || HANDLERS.unknown;
         await handler(text, matched.tab);
+
+        if (statusEl) statusEl.textContent = "Answered";
     };
 
     closeBtn?.addEventListener("click", () => {
