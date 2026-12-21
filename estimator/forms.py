@@ -91,10 +91,9 @@ class AssignmentCostForm(forms.Form):
         max_digits=AMOUNT_MAX_DIGITS,
         decimal_places=AMOUNT_DECIMAL_PLACE,
         validators=[MinValueValidator(Decimal("0.00"))],
-        help_text=format_html(
-            'From the <a href="{}" target="_blank" rel="noopener noreferrer">ESTV calculator</a>; '
-            "re-run it if salary or bonus changes",
-            ESTV_CALCULATOR_SOURCE.url,
+        help_text=(
+            "From the ESTV calculator; "
+            "re-run it if salary or bonus changes"
         ),
         error_messages={
             "required": "Enter the hypothetical Swiss income tax in CHF (or 0).",

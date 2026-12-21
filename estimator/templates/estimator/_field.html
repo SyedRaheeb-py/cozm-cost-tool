@@ -1,0 +1,30 @@
+<label for="{{ field.id_for_label }}" class="form-label small fw-semibold mb-1 d-inline-flex align-items-center gap-1">
+    <span>{{ field.label }}</span>
+    {% if field.help_text %}
+        <button
+            type="button"
+            class="btn btn-link p-0 text-muted lh-1"
+            data-bs-toggle="tooltip"
+            title="{{ field.help_text|striptags }}"
+            aria-label="More information about {{ field.label }}"
+        >
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+        </button>
+    {% endif %}
+</label>
+{% if unit %}
+    <div class="input-group">
+        {{ field }}
+        <span class="input-group-text">{{ unit }}</span>
+    </div>
+{% else %}
+    {{ field }}
+{% endif %}
+{% for error in field.errors %}
+    <div class="text-danger small mt-1">{{ error }}</div>
+{% endfor %}
+{% if help_url %}
+    <div class="form-text small mt-1">
+        <a href="{{ help_url }}" target="_blank" rel="noopener noreferrer">{{ help_link_label|default:"Open link" }}</a>
+    </div>
+{% endif %}

@@ -1,3 +1,4 @@
+from datetime import date
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 from urllib.parse import quote
@@ -46,109 +47,215 @@ RELOCATION_EXEMPTION_GBP = Decimal("8000")
 GROSS_UP_TOLERANCE_GBP = Decimal("0.01")
 GROSS_UP_MAX_ROUNDS = 100
 
+def _encode_fragment(text:str) -> str:
+    return quote(text, safe="").replace("-", "%2D")
+
 @dataclass(frozen=True)
 class Source:
     label: str
     url: str
     highlight: str = ""
+    highlight_end: str = ""
+    category: str = ""
+    last_checked: date | None = None
+    short_label: str = ""
+    used_for: str = ""
+    is_pdf: bool = False
+    is_external_calculator: bool = False
+
+    @property
+    def quote_preview(self) -> str:
+        if not self.highlight:
+            return ""
+        if self.highlight_end:
+            return f"{self.highlight} \u2026 {self.highlight_end}"
+        return self.highlight
 
     @property
     def cited_url(self) -> str:
-        if not self.highlight:
+        if not self.highlight or self.is_pdf or self.is_external_calculator:
             return self.url
-        encoded = quote(self.highlight, safe="").replace("-", "%2D")
-        return f"{self.url}#:~:text={encoded}"
+        base = self.url.split("#", 1)[0]
+        start = _encode_fragment(self.highlight)
+        if self.highlight_end:
+            end = _encode_fragment(self.highlight_end)
+            return f"{base}#:~:text={start},{end}"
+        return f"{base}#:~:text={start}"
+
+CHECKED_ON = date(2026,12,20)
 
 PERSONAL_ALLOWANCE_SOURCE = Source(
     label="GOV.UK: Income Tax rates and Personal Allowance",
-    url="https://www.gov.uk/income-tax-rates", 
+    short_label="GOV.UK tax rates",
+    url="https://www.gov.uk/income-tax-rates",
     highlight="The standard Personal Allowance is £12,570",
+    highlight_end="you do not have to pay tax on",
+    category="UK tax",
+    last_checked=CHECKED_ON,
+    used_for="Standard UK Personal Allowance before taper",
 )
 
 TAPER_SOURCE = Source(
     label="GOV.UK: Income Tax rates and Personal Allowance",
+    short_label="GOV.UK taper",
     url="https://www.gov.uk/income-tax-rates",
     highlight="goes down by £1 for every £2",
+    highlight_end="is above £100,000",
+    category="UK tax",
+    last_checked=CHECKED_ON,
+    used_for="Personal Allowance taper above £100,000",
 )
 
 ADDITIONAL_RATE_SOURCE = Source(
     label="GOV.UK: Income Tax rates and Personal Allowance",
+    short_label="GOV.UK additional rate",
     url="https://www.gov.uk/income-tax-rates",
-    highlight="over £125,140",
+    highlight="Additional rate",
+    highlight_end="45%",
+    category="UK tax",
+    last_checked=CHECKED_ON,
+    used_for="45% additional rate threshold",
 )
-
 INCOME_TAX_BANDS_SOURCE = Source(
     label="GOV.UK: Income Tax rates and Personal Allowance",
+    short_label="GOV.UK tax bands",
     url="https://www.gov.uk/income-tax-rates",
-    highlight="£12,571 to £50,270",
+    highlight="Basic rate",
+    highlight_end="45%",
+    category="UK tax",
+    last_checked=CHECKED_ON,
+    used_for="UK income tax bands",
 )
 PAYE72028_SOURCE = Source(
     label="HMRC PAYE72028",
+    short_label="HMRC PAYE72028",
     url="https://www.gov.uk/hmrc-internal-manuals/paye-manual/paye72028",
     highlight="puts the employee in broadly the same position",
+    highlight_end="as if the employee had never been charged",
+    category="UK tax",
+    last_checked=CHECKED_ON,
+    used_for="Tax gross-up principle",
 )
 HS212_SOURCE = Source(
     label="HMRC HS212: Tax equalisation",
+    short_label="HMRC HS212",
     url="https://www.gov.uk/government/publications/tax-equalisation-hs212-self-assessment-helpsheet/tax-equalisation-2026-hs212",
     highlight="The employer undertakes to meet UK Income Tax",
+    highlight_end="",
+    category="UK tax",
+    last_checked=CHECKED_ON,
+    used_for="Employer-funded UK tax equalisation",
 )
 SWISS_SOCIAL_SECURITY_RATES_SOURCE = Source(
     label="Swiss social security contributions (PDF)",
+    short_label="Swiss AHV/IV/EO PDF",
     url="https://sozialversicherungen.admin.ch/de/d/6877/download#page=1",
-    highlight="",
+    category="Social security",
+    last_checked=CHECKED_ON,
+    used_for="Swiss AHV/IV/EO employee contribution rate",
+    is_pdf=True,
 )
 SWISS_ALV_SOURCE = Source(
     label="Swiss social security contributions (PDF)",
+    short_label="Swiss ALV PDF",
     url="https://sozialversicherungen.admin.ch/de/d/6877/download#page=1",
-    highlight="",
+    category="Social security",
+    last_checked=CHECKED_ON,
+    used_for="Swiss ALV unemployment contribution rate and ceiling",
+    is_pdf=True,
 )
 ESTV_CALCULATOR_SOURCE = Source(
     label="ESTV Swiss tax calculator",
+    short_label="ESTV calculator",
     url="https://swisstaxcalculator.estv.admin.ch/",
-    highlight="",
+    category="Swiss",
+    last_checked=CHECKED_ON,
+    used_for="Hypothetical Swiss income tax input",
+    is_external_calculator=True,
 )
 RELOCATION_EXEMPTION_SOURCE = Source(
     label="GOV.UK: relocation, what's exempt",
+    short_label="GOV.UK relocation",
     url="https://www.gov.uk/expenses-and-benefits-relocation/whats-exempt",
     highlight="Some relocation costs up to £8,000 are exempt",
+    highlight_end="tax and National Insurance",
+    category="Benefits",
+    last_checked=CHECKED_ON,
+    used_for="£8,000 qualifying relocation exemption",
 )
 LIVING_ACCOMMODATION_SOURCE = Source(
     label="GOV.UK: living accommodation valuation",
+    short_label="GOV.UK accommodation",
     url="https://www.gov.uk/expenses-and-benefits-accommodation/work-out-the-value",
-    highlight="or the rent you pay",
+    highlight="Use the greater of the",
+    highlight_end="or the rent you pay",
+    category="Benefits",
+    last_checked=CHECKED_ON,
+    used_for="Housing benefit valuation",
 )
 RELOCATION_REPORTING_SOURCE = Source(
     label="GOV.UK: relocation, what to report and pay",
+    short_label="GOV.UK reporting",
     url="https://www.gov.uk/expenses-and-benefits-relocation/what-to-report-and-pay",
     highlight="Qualifying costs over £8,000",
+    highlight_end="on the amount above £8,000",
+    category="Benefits",
+    last_checked=CHECKED_ON,
+    used_for="Taxable relocation excess over £8,000",
 )
 RELOCATION_CASH_SOURCE = Source(
     label="HMRC EIM03139",
+    short_label="HMRC EIM03139",
     url="https://www.gov.uk/hmrc-internal-manuals/employment-income-manual/eim03139",
-    highlight="which should be subject to PAYE",
+    highlight="The statutory exemption works in",
+    highlight_end="should be subject to PAYE",
+    category="Benefits",
+    last_checked=CHECKED_ON,
+    used_for="Cash relocation allowance PAYE treatment",
 )
 UK_EMPLOYER_NIC_SOURCE = Source(
     label="GOV.UK: Employer rates and thresholds 2026 to 2027",
     url="https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
+    category="Social security",
+    used_for="Employer National Insurance contributions",
+    last_checked=CHECKED_ON,
 )
 NIM33670_SOURCE = Source(
     label="HMRC NIM33670",
+    short_label="HMRC NIM33670",
     url="https://www.gov.uk/hmrc-internal-manuals/national-insurance-manual/nim33670",
-    highlight="as they are not subject to UK social security legislation",
+    highlight="This means that although the",
+    highlight_end="UK social security legislation",
+    category="Social security",
+    last_checked=CHECKED_ON,
+    used_for="Non-UK social security scope",
 )
 NIM16455_SOURCE = Source(
     label="HMRC NIM16455",
+    short_label="HMRC NIM16455",
     url="https://www.gov.uk/hmrc-internal-manuals/national-insurance-manual/nim16455",
-    highlight="continue to pay contributions in the Home State",
+    highlight="The exception allows a worker",
+    highlight_end="not more than 12 months",
+    category="Social security",
+    last_checked=CHECKED_ON,
+    used_for="Class 1A NIC exception context",
 )
 UK_CLASS_1A_NIC_SOURCE = Source(
     label="GOV.UK: CWG5 Class 1A National Insurance",
     url="https://www.gov.uk/government/publications/cwg5-class-1a-national-insurance-contributions-on-benefits-in-kind/2026-class-1a-national-insurance-contributions-on-benefits-in-kind-termination-payments-and-sporting-testimonial-payments",
+    category="Social security",
+    used_for="Class 1A NIC on taxable benefits",
+    last_checked=CHECKED_ON,
 )
 PDA1_SWITZERLAND_SOURCE = Source(
     label="GOV.UK: PDA1 / working in the UK from Switzerland or EEA",
+    short_label="GOV.UK PDA1",
     url="https://www.gov.uk/guidance/social-security-contributions-for-workers-coming-to-the-uk-from-the-eea-or-switzerland",
-    highlight="Norway, or Switzerland if you have been issued with a certificate of coverage",
+    highlight="You only need to pay",
+    highlight_end="referred to as a PDA1",
+    category="Social security",
+    last_checked=CHECKED_ON,
+    used_for="Swiss PDA1 certificate coverage",
 )
 
 SWISS_TAX_POINTS: dict[str, tuple[tuple[Decimal, Decimal], ...]] = {
@@ -183,8 +290,12 @@ SWISS_TAX_POINTS: dict[str, tuple[tuple[Decimal, Decimal], ...]] = {
 
 ESTV_TAX_ESTIMATE_SOURCE = Source(
     label="ESTV Swiss tax calculator (estimate from sample results, Zurich 2026)",
-    url = ESTV_CALCULATOR_SOURCE.url,
-    highlight=ESTV_CALCULATOR_SOURCE.highlight,
+    short_label="ESTV estimate",
+    url=ESTV_CALCULATOR_SOURCE.url,
+    category="Swiss",
+    last_checked=CHECKED_ON,
+    used_for="Estimated Swiss tax curve for employees without override",
+    is_external_calculator=True,
 )
 
 MONTHLY_HOUSING_GBP: dict[str, Decimal] = {

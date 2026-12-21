@@ -1,0 +1,9 @@
+<a
+    href="{{ source.cited_url }}"
+    target="_blank"
+    rel="noopener"
+    class="app-source-link"
+    {% if source.quote_preview %}data-bs-toggle="tooltip" title="{{ source.quote_preview }}"{% endif %}
+>
+    {{ source.short_label|default:source.label }} <span aria-hidden="true">&#8599;</span>
+</a>

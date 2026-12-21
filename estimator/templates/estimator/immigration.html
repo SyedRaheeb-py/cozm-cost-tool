@@ -75,14 +75,24 @@
                             <div class="d-flex align-items-start gap-2 mb-2">
                                 <span class="app-step-badge mt-1">{{ forloop.counter }}</span>
                                 <div class="small">
-                                    <div class="fw-semibold">{{ step.title }}</div>
-                                    <div class="text-muted">{{ step.detail }}</div>
+                                    <div class="d-inline-flex align-items-center gap-1 fw-semibold">
+                                        <span>{{ step.title }}</span>
+                                        {% if step.detail %}
+                                            <button
+                                                type="button"
+                                                class="btn btn-link p-0 text-muted lh-1"
+                                                data-bs-toggle="tooltip"
+                                                title="{{ step.detail|striptags }}"
+                                                aria-label="More information about {{ step.title }}"
+                                            >
+                                                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                            </button>
+                                        {% endif %}
+                                    </div>
                                     {% if step.source %}
-                                        <a href="{{ step.source.cited_url }}"
-                                            target="_blank"
-                                            rel="noopener"
-                                            title="Opens the official page with this text highlighted"
-                                            class="text-decoration-none">{{ step.source.label }} &middot; <mark class="app-cite-mark">{{ step.source.highlight }}</mark> &nearr;</a>
+                                        <div class="mt-1">
+                                            {% include "estimator/_source_link.html" with source=step.source %}
+                                        </div>
                                     {% endif %}
                                 </div>
                             </div>
@@ -109,11 +119,7 @@
                                         <td>
                                             {% for source in line.source %}
                                                 <div class="{% if not forloop.last %}mb-1{% endif %}">
-                                                    <a href="{{ source.cited_url }}"
-                                                    target="_blank"
-                                                    rel="noopener"
-                                                    title="Opens the official page with this text highlighted"
-                                                    class="text-decoration-none">{{ source.label }} &middot; <mark class="app-cite-mark">{{ source.highlight }}</mark> &nearr;</a>
+                                                    {% include "estimator/_source_link.html" with source=source %}
                                                 </div>
                                             {% endfor %}
                                         </td>

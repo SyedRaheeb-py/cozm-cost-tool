@@ -205,25 +205,37 @@ class GrossUpConvergenceError(Exception):
     Raised when the iterative UK tax gross-up does not converge within the allowed round limit.
     """
 
-def calculate_uk_tax_gross_up(income_before_uk_tax_gbp: Decimal, max_rounds: int = GROSS_UP_MAX_ROUNDS) -> tuple[Decimal ,int]:
-    """
-    Iteratively solves for UK tax gross-up T where T = UKTax(I + T) and returns (T, rounds_used).
-    """
-    if income_before_uk_tax_gbp <= Decimal("0"):
-        return(Decimal("0"), 0)
-    
-    tax_gross_up = Decimal("0")
-    last_delta = Decimal("0")
+@dataclass(frozen=True)
+class GrossUpResult:
+    tax_gbp: Decimal
+    rounds: int
+    history: tuple[tuple[int, Decimal, Decimal], ...]
 
-    for round_num in range(1, max_rounds+1):
+def calculate_uk_tax_gross_up(
+        income_before_uk_tax_gbp: Decimal,
+        max_rounds: int = GROSS_UP_MAX_ROUNDS,
+) -> GrossUpResult:
+    if income_before_uk_tax_gbp <= Decimal("0"):
+        return GrossUpResult(tax_gbp=Decimal("0"), rounds=0, history=())
+
+    tax_gross_up = Decimal("0")
+    history: list[tuple[int, Decimal, Decimal]] = []
+
+    for round_num in range(1, max_rounds + 1):
         next_tax = calculate_uk_income_tax(income_before_uk_tax_gbp + tax_gross_up)
-        last_delta = abs(next_tax - tax_gross_up)
+        delta = abs(next_tax - tax_gross_up)
         tax_gross_up = next_tax
-        if last_delta < GROSS_UP_TOLERANCE_GBP:
-            return(tax_gross_up, round_num)
-    
+        history.append((round_num, tax_gross_up, delta))
+        if delta < GROSS_UP_TOLERANCE_GBP:
+            return GrossUpResult(
+                tax_gbp=tax_gross_up,
+                rounds=round_num,
+                history=tuple(history),
+            )
+
+    last_delta = history[-1][2] if history else Decimal("0")
     raise GrossUpConvergenceError(
-        f"Gross-up did not converge within {max_rounds} rounds for income {income_before_uk_tax_gbp} " 
+        f"Gross-up did not converge within {max_rounds} rounds for income {income_before_uk_tax_gbp} "
         f"(last change: {last_delta}, tolerance: {GROSS_UP_TOLERANCE_GBP})."
     )
 
@@ -238,14 +250,10 @@ class CostTableRow:
     tag: str = ""
     sources: tuple[Source, ...] = ()
     note: str | None = None
-    
-    @property
-    def tag_css_class(self) -> str:
-        if self.tag == "taxable cash":
-            return "app-tag-cash"
-        if self.tag == "taxable benefit in kind":
-            return "app-tag-bik"
-        return "app-tag-exempt"
+    explanation: str = ""
+    gross_up_history_head: tuple[tuple[int, Decimal, Decimal], ...] = ()
+    gross_up_history_tail: tuple[tuple[int, Decimal, Decimal], ...] = ()
+    gross_up_has_ellipsis: bool = False
 
 @dataclass(frozen=True)
 class CostTableSection:
@@ -325,6 +333,7 @@ def build_cost_table_result(
                 year_2_gbp=home_pay_gbp,
                 tag="",
                 sources=(),
+                explanation="Annual Swiss salary plus bonus converted from CHF to GBP at the exchange rate and rounded to the nearest penny.",
             ),
         ),
     )
@@ -409,19 +418,32 @@ def build_cost_table_result(
         taxable_benefits_gbp=taxable_benefits_y2,
     )
 
-    gross_up_y1, _ = calculate_uk_tax_gross_up(i_year_1)
-    gross_up_y2, _ = calculate_uk_tax_gross_up(i_year_2)
+    gross_up_y1 = calculate_uk_tax_gross_up(i_year_1)
+    gross_up_y2 = calculate_uk_tax_gross_up(i_year_2)
+    hist_y1 = gross_up_y1.history
+    if len(hist_y1) > 7:
+        hist_head = hist_y1[:5]
+        hist_tail = hist_y1[-2:]
+        hist_ellipsis = True
+    else:
+        hist_head = hist_y1
+        hist_tail = ()
+        hist_ellipsis = False
 
     uk_tax_and_charges_section = CostTableSection(
         title="UK tax and employer charges",
         rows=(
             CostTableRow(
                 label="Grossed-up UK income tax (T)",
-                year_1_gbp=gross_up_y1,
-                year_2_gbp=gross_up_y2,
+                year_1_gbp=gross_up_y1.tax_gbp,
+                year_2_gbp=gross_up_y2.tax_gbp,
                 tag="",
                 sources=(HS212_SOURCE, PAYE72028_SOURCE, ADDITIONAL_RATE_SOURCE, TAPER_SOURCE),
-                note="grossed up iteratively via PAYE72028. Includes Personal Allowance and tax bands."
+                note="grossed up iteratively via PAYE72028. Includes Personal Allowance and tax bands.",
+                explanation="Year 1 gross-up: your employer pays this tax for you, and that payment is itself taxable, so we repeat the calculation until it settles.",
+                gross_up_history_head=hist_head,
+                gross_up_history_tail=hist_tail,
+                gross_up_has_ellipsis=hist_ellipsis,
             ),
             CostTableRow(
                 label="UK employer National Insurance",
@@ -430,6 +452,7 @@ def build_cost_table_result(
                 tag="",
                 sources=(PDA1_SWITZERLAND_SOURCE,),
                 note="not applicable: Swiss scheme under PDA1",
+                explanation="No UK employer National Insurance applies while covered by a Swiss PDA1 certificate.",
             ),
             CostTableRow(
                 label="UK Class 1A National Insurance",
@@ -438,6 +461,7 @@ def build_cost_table_result(
                 tag="",
                 sources=(NIM16455_SOURCE,),
                 note="not applicable: Swiss scheme under PDA1",
+                explanation="No UK Class 1A National Insurance applies under the Swiss social security exception.",
             ),
             CostTableRow(
                 label="Swiss employee social security (PDA1)",
@@ -445,6 +469,7 @@ def build_cost_table_result(
                 year_2_gbp=swiss_social_sec_gbp,
                 tag="",
                 sources=(SWISS_SOCIAL_SECURITY_RATES_SOURCE,),
+                explanation="AHV/IV/EO (5.3%) plus ALV (1.1% up to the CHF 148,200 ceiling) converted to GBP.",
             ),
         ),
     )
@@ -498,10 +523,10 @@ def build_cost_table_result(
         "The real Swiss employee contributions paid under the PDA1 equal the hypothetical deduction, so they cancel.",
         "The Swiss tax is entered from the ESTV calculator; re-run it if salary or bonus changes.",
     )
-    gross_up_total_gbp = gross_up_y1 + gross_up_y2
+    gross_up_total_gbp = gross_up_y1.tax_gbp + gross_up_y2.tax_gbp
     tax_on_tax_gbp = (
-        (gross_up_y1 - calculate_uk_income_tax(i_year_1))
-        + (gross_up_y2 - calculate_uk_income_tax(i_year_2))
+        (gross_up_y1.tax_gbp - calculate_uk_income_tax(i_year_1))
+        + (gross_up_y2.tax_gbp - calculate_uk_income_tax(i_year_2))
     )
     return CostTableResult(
         sections=sections,
@@ -510,8 +535,8 @@ def build_cost_table_result(
         two_year_total_gbp=two_year_total,
         multiple_of_home_pay=multiple,
         assumptions=assumptions,
-        year_1_gross_up_tax_gbp=gross_up_y1,
-        year_2_gross_up_tax_gbp=gross_up_y2,
+        year_1_gross_up_tax_gbp=gross_up_y1.tax_gbp,
+        year_2_gross_up_tax_gbp=gross_up_y2.tax_gbp,
         gross_up_tax_gbp=gross_up_total_gbp,
         tax_on_tax_gbp=tax_on_tax_gbp,
         two_year_home_pay_gbp=two_years_home_pay,

@@ -148,27 +148,33 @@ class BenefitTaggingTests(SimpleTestCase):
 class GrossUpTests(SimpleTestCase):
     
     def test_zero_income_gives_zero_gross_up(self):
-        tax_gross_up, rounds = calculate_uk_tax_gross_up(Decimal("0"))
-        self.assertEqual(tax_gross_up, Decimal("0"))
-        self.assertEqual(rounds, 0)
+        result = calculate_uk_tax_gross_up(Decimal("0"))
+        self.assertEqual(result.tax_gbp, Decimal("0"))
+        self.assertEqual(result.rounds, 0)
 
     def test_year_1_gross_up_matches_expected_tax_and_rounds(self):
         year_1_i = Decimal("160528.90")
-        tax_t, rounds = calculate_uk_tax_gross_up(year_1_i)
-        recomputed_tax = calculate_uk_income_tax(year_1_i + tax_t)
+        result = calculate_uk_tax_gross_up(year_1_i)
+        recomputed_tax = calculate_uk_income_tax(year_1_i + result.tax_gbp)
 
-        self.assertEqual(rounds, 21)
-        self.assertEqual(tax_t.quantize(PENNY, rounding=ROUND_HALF_UP), Decimal("106256.37"))
-        self.assertLess(abs(tax_t - recomputed_tax), Decimal("0.01"))
+        self.assertEqual(result.rounds, 21)
+        self.assertEqual(
+            result.tax_gbp.quantize(PENNY, rounding=ROUND_HALF_UP),
+            Decimal("106256.37"),
+        )
+        self.assertLess(abs(result.tax_gbp - recomputed_tax), Decimal("0.01"))
 
     def test_year_2_gross_up_matches_expected_tax_and_rounds(self):
         year_2_i = Decimal("153983.45")
-        tax_t, rounds = calculate_uk_tax_gross_up(year_2_i)
-        recomputed_tax = calculate_uk_income_tax(year_2_i + tax_t)
+        result = calculate_uk_tax_gross_up(year_2_i)
+        recomputed_tax = calculate_uk_income_tax(year_2_i + result.tax_gbp)
 
-        self.assertEqual(rounds, 21)
-        self.assertEqual(tax_t.quantize(PENNY, rounding=ROUND_HALF_UP), Decimal("100901.00"))
-        self.assertLess(abs(tax_t - recomputed_tax), Decimal("0.01"))
+        self.assertEqual(result.rounds, 21)
+        self.assertEqual(
+            result.tax_gbp.quantize(PENNY, rounding=ROUND_HALF_UP),
+            Decimal("100901.00"),
+        )
+        self.assertLess(abs(result.tax_gbp - recomputed_tax), Decimal("0.01"))
 
     def test_tiny_round_cap_raise_convergence_error(self):
         with self.assertRaises(GrossUpConvergenceError):

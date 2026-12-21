@@ -1,0 +1,11 @@
+<button
+    type="button"
+    class="btn btn-link p-0 app-sort-btn{% if align == 'end' %} ms-auto{% endif %}"
+    data-sort-col="{{ col }}"
+    data-sort-type="{{ type|default:'text' }}"
+    aria-label="Sort by {{ label }}"
+    title="Sort by {{ label }}"
+>
+    <span>{{ label }}</span>
+    <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
+</button>

@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
-from .rules import Source, PENNY
+from .rules import Source, PENNY, CHECKED_ON
 from .models import Family
 
 @dataclass(frozen=True)
@@ -36,145 +36,285 @@ SSW_OVERVIEW_SOURCE = Source(
     label="GOV.UK: Senior or Specialist Worker visa",
     url="https://www.gov.uk/senior-specialist-worker-visa",
     highlight="be an existing employee of an organisation",
+    highlight_end="approved by the Home Office as a sponsor",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Sponsor eligibility overview",
+    short_label="GOV.UK SSW visa",
 )
 SSW_APPLY_WINDOW_SOURCE = Source(
     label="GOV.UK: Senior or Specialist Worker visa",
     url="https://www.gov.uk/senior-specialist-worker-visa",
-    highlight="up to 3 months before the day you are due to start work",
+    highlight="You can apply for a visa up to 3 months",
+    highlight_end="start work in the UK",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Earliest application window",
+    short_label="GOV.UK SSW visa",
 )
 SSW_DECISION_SOURCE = Source(
     label="GOV.UK: Senior or Specialist Worker visa",
     url="https://www.gov.uk/senior-specialist-worker-visa",
     highlight="3 weeks, if you",
+    highlight_end="outside the UK",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Expected visa decision time",
+    short_label="GOV.UK SSW visa",
 )
 SSW_LENGTH_SOURCE = Source(
     label="GOV.UK: Senior or Specialist Worker visa",
     url="https://www.gov.uk/senior-specialist-worker-visa",
-    highlight="on your certificate of sponsorship plus 14 days",
+    highlight="the time given on your certificate of sponsorship",
+    highlight_end="plus 14 days",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Maximum stay length",
+    short_label="GOV.UK SSW visa",
 )
 SSW_ELIGIBILITY_COS_SOURCE = Source(
     label="GOV.UK: Senior or Specialist Worker eligibility",
     url="https://www.gov.uk/senior-specialist-worker-visa/eligibility",
     highlight="You must apply for your visa within 3 months of getting your certificate of sponsorship",
+    highlight_end="",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Certificate of Sponsorship application window",
+    short_label="GOV.UK SSW eligibility",
 )
 SSW_ELIGIBILITY_OCCUPATION_SOURCE = Source(
     label="GOV.UK: Senior or Specialist Worker eligibility",
     url="https://www.gov.uk/senior-specialist-worker-visa/eligibility",
-    highlight="on the list of eligible occupations",
+    highlight="do a job that",
+    highlight_end="list of eligible occupations",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Eligible occupation requirement",
+    short_label="GOV.UK SSW eligibility",
 )
 SSW_ELIGIBILITY_SALARY_SOURCE = Source(
     label="GOV.UK: Senior or Specialist Worker eligibility",
     url="https://www.gov.uk/senior-specialist-worker-visa/eligibility",
     highlight="You must be paid at least £52,500",
+    highlight_end="whichever is higher",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Minimum salary threshold",
+    short_label="GOV.UK SSW eligibility",
 )
 SSW_ELIGIBILITY_TENURE_SOURCE = Source(
     label="GOV.UK: Senior or Specialist Worker eligibility",
     url="https://www.gov.uk/senior-specialist-worker-visa/eligibility",
-    highlight="there is no minimum time requirement",
+    highlight="earning £73,900 a year or more",
+    highlight_end="there is no minimum time requirement",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="High-earner tenure exemption",
+    short_label="GOV.UK SSW eligibility",
 )
 SSW_DOCS_PASSPORT_SOURCE = Source(
     label="GOV.UK: Senior or Specialist Worker documents",
     url="https://www.gov.uk/senior-specialist-worker-visa/documents-you-need-to-apply",
     highlight="a valid passport or other document that shows your identity and nationality",
+    highlight_end="",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Identity and nationality document requirement",
+    short_label="GOV.UK SSW docs",
 )
 SSW_COST_VISA_FEE_SOURCE = Source(
     label="GOV.UK: Senior or Specialist Worker costs",
     url="https://www.gov.uk/senior-specialist-worker-visa/how-much-it-costs",
     highlight="up to 3 years - £819",
+    highlight_end="per person",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Main applicant visa fee",
+    short_label="GOV.UK SSW costs",
 )
 SSW_COST_IHS_SOURCE = Source(
     label="GOV.UK: Senior or Specialist Worker costs",
     url="https://www.gov.uk/senior-specialist-worker-visa/how-much-it-costs",
-    highlight="this is usually £1,035 per year",
+    highlight="pay the healthcare surcharge",
+    highlight_end="£1,035 per year",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Immigration Health Surcharge rate",
+    short_label="GOV.UK SSW costs",
 )
 IMMIGRATION_HEALTH_SURCHARGE_SOURCE = Source(
     label="Legislation.gov.uk: Immigration (Health Charge) Order 2015",
     url="https://www.legislation.gov.uk/uksi/2015/792/note/data.htm",
-    highlight="half of the specified annual amount for a period of up to 6 months",
+    highlight="Where the maximum period of",
+    highlight_end="is more than 6 months",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Health surcharge duration rules",
+    short_label="Legislation.gov.uk IHS",
 )
 SPONSOR_LICENCE_APPLICATION_SOURCE = Source(
     label="GOV.UK: Sponsor licence application",
     url="https://www.gov.uk/uk-visa-sponsorship-employers/apply-for-your-licence",
     highlight="Most applications are dealt with in less than 8 weeks",
+    highlight_end="",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Sponsor licence processing time",
+    short_label="GOV.UK sponsor licence",
 )
 COS_SOURCE = Source(
     label="GOV.UK: Certificates of sponsorship",
     url="https://www.gov.uk/uk-visa-sponsorship-employers/certificates-of-sponsorship",
-    highlight="£525",
+    highlight="Worker (except workers on the International Sportsperson visa)",
+    highlight_end="£525",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Certificate of Sponsorship fee",
+    short_label="GOV.UK CoS",
 )
 ISC_RATE_SOURCE = Source(
     label="GOV.UK: Immigration Skills Charge",
     url="https://www.gov.uk/uk-visa-sponsorship-employers/immigration-skills-charge",
-    highlight="£1,320",
+    highlight="First 12 months",
+    highlight_end="£1,320",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Immigration Skills Charge rate",
+    short_label="GOV.UK ISC",
 )
 ISC_EXEMPTION_SOURCE = Source(
     label="GOV.UK: Immigration Skills Charge",
     url="https://www.gov.uk/uk-visa-sponsorship-employers/immigration-skills-charge",
     highlight="they are a national of an EU country",
+    highlight_end="hold a Latvian",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Immigration Skills Charge exemption check",
+    short_label="GOV.UK ISC",
 )
 
 SKILLED_WORKER_EMPLOYER_SOURCE = Source(
     label="GOV.UK: Skilled Worker visa",
     url="https://www.gov.uk/skilled-worker-visa",
     highlight="work for a UK employer",
+    highlight_end="approved by the Home Office",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Approved UK employer requirement",
+    short_label="GOV.UK Skilled Worker",
 )
 SKILLED_WORKER_OFFER_SOURCE = Source(
     label="GOV.UK: Skilled Worker visa",
     url="https://www.gov.uk/skilled-worker-visa",
     highlight="You must have a confirmed job offer before you apply for your visa",
+    highlight_end="",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Confirmed job offer requirement",
+    short_label="GOV.UK Skilled Worker",
 )
 SKILLED_WORKER_SALARY_SOURCE = Source(
     label="GOV.UK: Skilled Worker salary",
     url="https://www.gov.uk/skilled-worker-visa/your-job",
-    highlight="£41,700 per year",
+    highlight="The minimum salary for the type of work",
+    highlight_end="£41,700 per year",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Skilled Worker minimum salary comparison",
+    short_label="GOV.UK SW salary",
 )
 SKILLED_WORKER_ENGLISH_SOURCE = Source(
     label="GOV.UK: Skilled Worker visa",
     url="https://www.gov.uk/skilled-worker-visa",
     highlight="You must be able to speak, read, write and understand English.",
+    highlight_end="",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="English language requirement",
+    short_label="GOV.UK Skilled Worker",
 )
 
 EXPANSION_WORKER_TRADING_SOURCE = Source(
     label="GOV.UK: UK Expansion Worker visa",
     url="https://www.gov.uk/uk-expansion-worker-visa",
-    highlight="has not started trading in the UK yet",
+    highlight="A UK Expansion Worker visa",
+    highlight_end="trading in the UK yet",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="UK trading status check",
+    short_label="GOV.UK Expansion Worker",
 )
 EXPANSION_WORKER_ALTERNATIVE_SOURCE = Source(
     label="GOV.UK: UK Expansion Worker visa",
     url="https://www.gov.uk/uk-expansion-worker-visa",
-    highlight="you should apply for a Senior or Specialist Worker visa instead",
+    highlight="If your business is already trading in the UK",
+    highlight_end="visa instead",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Alternative route when trading in UK",
+    short_label="GOV.UK Expansion Worker",
 )
 
 GRADUATE_TRAINEE_PROGRAMME_SOURCE = Source(
     label="GOV.UK: Graduate Trainee visa",
     url="https://www.gov.uk/graduate-trainee-visa",
-    highlight="part of a graduate training programme for a managerial or specialist role",
+    highlight="Your job must be eligible",
+    highlight_end="managerial or specialist role",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Graduate Trainee eligibility check",
+    short_label="GOV.UK Graduate Trainee",
 )
 
 VISITING_EU_EEA_SWISS_ETA_SOURCE = Source(
     label="GOV.UK: Visiting as an EU, EEA or Swiss citizen",
     url="https://www.gov.uk/guidance/visiting-the-uk-as-an-eu-eea-or-swiss-citizen",
-    highlight="electronic travel authorisation (ETA) instead of a visa",
+    highlight="Citizens of other EU",
+    highlight_end="instead of a visa",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Short-visit ETA eligibility",
+    short_label="GOV.UK EU/EEA/Swiss visits",
 )
 VISITING_EU_EEA_SWISS_PASSPORT_SOURCE = Source(
     label="GOV.UK: Visiting as an EU, EEA or Swiss citizen",
     url="https://www.gov.uk/guidance/visiting-the-uk-as-an-eu-eea-or-swiss-citizen",
     highlight="This must be valid for the whole time you are in the UK",
+    highlight_end="",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Visitor passport validity",
+    short_label="GOV.UK EU/EEA/Swiss visits",
 )
 ETA_SOURCE = Source(
     label="GOV.UK: Electronic travel authorisation (ETA)",
     url="https://www.gov.uk/eta",
     highlight="An ETA costs £20.",
+    highlight_end="",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="ETA cost reference",
+    short_label="GOV.UK ETA",
 )
 STANDARD_VISITOR_DURATION_SOURCE = Source(
     label="GOV.UK: Standard Visitor business",
     url="https://www.gov.uk/standard-visitor/visit-on-business",
     highlight="You can visit the UK as a Standard Visitor for up to 6 months",
+    highlight_end="",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Standard Visitor duration limit",
+    short_label="GOV.UK Standard Visitor",
 )
 STANDARD_VISITOR_WORK_LIMIT_SOURCE = Source(
     label="GOV.UK: Standard Visitor business",
     url="https://www.gov.uk/standard-visitor/visit-on-business",
-    highlight="if you want to do any other paid or unpaid work in the UK",
+    highlight="apply for a work visa",
+    highlight_end="unpaid work in the UK",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Standard Visitor work restrictions",
+    short_label="GOV.UK Standard Visitor",
 )
 
 IMMIGRATION_ROUTES: tuple[ImmigrationRoute, ...] = (
@@ -396,17 +536,32 @@ IMMIGRATION_ASSUMPTIONS: tuple[str, ...] = (
 DEPENDANT_VISA_SOURCE = Source(
     label="GOV.UK: Senior or Specialist Worker - partner and children",
     url="https://www.gov.uk/senior-specialist-worker-visa/your-partner-and-children",
-    highlight="complete a separate application and pay the visa fee",
+    highlight="Each family member will need",
+    highlight_end="pay the visa fee",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Dependant visa fee",
+    short_label="GOV.UK dependants",
 )
 PARTNER_IHS_SOURCE = Source(
     label="GOV.UK: Pay for UK healthcare as part of your immigration application",
     url="https://www.gov.uk/healthcare-immigration-application/how-much-pay",
     highlight="£1,035 per year for all other visa and immigration applications",
+    highlight_end="for a 3-year visa",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Partner health surcharge rate",
+    short_label="GOV.UK IHS rates",
 )
 CHILD_IHS_SOURCE = Source(
     label="GOV.UK: Pay for UK healthcare as part of your immigration application",
     url="https://www.gov.uk/healthcare-immigration-application/how-much-pay",
-    highlight="under the age of 18 at time of application",
+    highlight="£776 per year for visa",
+    highlight_end="at time of application",
+    category="Immigration",
+    last_checked=CHECKED_ON,
+    used_for="Child health surcharge rate",
+    short_label="GOV.UK IHS rates",
 )
 
 DEPENDANT_VISA_FEE_GBP = Decimal("819.00")

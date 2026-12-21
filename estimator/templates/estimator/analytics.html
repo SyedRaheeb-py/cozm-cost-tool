@@ -31,7 +31,7 @@
                 <div class="card app-card h-100">
                     <div class="card-body">
                         <div class="app-kpi-label">Team cost</div>
-                        <div class="app-kpi-value">&pound;{{ analytics.total_gbp|floatformat:"2g" }}</div>
+                        <div class="app-kpi-value app-num">&pound;{{ analytics.total_gbp|floatformat:"2g" }}</div>
                         <div class="app-kpi-note">Budget &pound;{{ analytics.budget_gbp|floatformat:"2g" }}</div>
                     </div>
                 </div>
@@ -40,7 +40,7 @@
                 <div class="card app-card h-100">
                     <div class="card-body">
                         <div class="app-kpi-label">Budget used</div>
-                        <div class="app-kpi-value">{{ analytics.budget_used_pct|floatformat:"1f" }}%</div>
+                        <div class="app-kpi-value app-num">{{ analytics.budget_used_pct|floatformat:"1f" }}%</div>
                         <div class="app-kpi-note">
                             {% if within_budget %}
                                 Under by &pound;{{ budget_delta_gbp|floatformat:"2g" }}
@@ -55,8 +55,8 @@
                 <div class="card app-card h-100">
                     <div class="card-body">
                         <div class="app-kpi-label">Average per person</div>
-                        <div class="app-kpi-value">&pound;{{ analytics.average_cost_gbp|floatformat:"2g" }}</div>
-                        <div class="app-kpi-note">
+                        <div class="app-kpi-value app-num">&pound;{{ analytics.average_cost_gbp|floatformat:"2g" }}</div>
+                        <div class="app-kpi-note app-num">
                             Range: &pound;{{ analytics.cheapest_cost_gbp|floatformat:"2g" }} &ndash; &pound;{{ analytics.most_expensive_cost_gbp|floatformat:"2g" }}
                         </div>
                     </div>
@@ -65,7 +65,7 @@
         </div>
 
         <div class="alert alert-light border small mb-4">
-            UK tax &pound;{{ analytics.total_gross_up_tax_gbp|floatformat:"2g" }}, of which
+            UK tax <span class="app-num">&pound;{{ analytics.total_gross_up_tax_gbp|floatformat:"2g" }}</span>, of which
             <strong>&pound;{{ analytics.total_tax_on_tax_gbp|floatformat:"2g" }} ({{ analytics.tax_on_tax_share_pct|floatformat:"1f" }}%)</strong>
             is tax on tax, because the employer covers the employee&rsquo;s UK tax.
         </div>
@@ -92,7 +92,15 @@
             <div class="col-lg-5">
                 <div class="card app-card h-100">
                     <div class="card-body">
-                        <h2 class="h6 fw-bold mb-1">Cost by department</h2>
+                        <h2 class="h6 fw-bold mb-1">
+                            {% if breakdown_by == "role" and breakdown_department %}
+                                Cost by role ({{ breakdown_department }})
+                            {% elif breakdown_by == "role" %}
+                                Cost by role 
+                            {% else %}   
+                                Cost by department
+                            {% endif %}
+                        </h2>
                         <p class="text-muted small mb-3" id="dept-chart-finding">
                             Share of total two-year employer cost across the top departments.
                         </p>
@@ -130,10 +138,10 @@
                                             {{ entry.estimate.employee.full_name }}
                                         </a>
                                     </td>
-                                    <td class="text-end text-nowrap">
+                                    <td class="text-end text-nowrap app-num">
                                         &pound;{{ entry.estimate.two_year_total_gbp|floatformat:"2g" }}
                                     </td>
-                                    <td class="text-end text-nowrap">
+                                    <td class="text-end text-nowrap app-num">
                                         {{ entry.estimate.multiple_of_home_pay|floatformat:"2g" }}x
                                     </td>
                                     <td>{{ entry.reason }}</td>
@@ -163,7 +171,7 @@
                 </div>
             </details>
         {% endif %}
-        
+
         {{ chart_data|json_script:"analytics-data" }}
     {% endif %}
 {% endblock %}

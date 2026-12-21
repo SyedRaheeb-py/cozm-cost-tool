@@ -1,4 +1,5 @@
 from __future__ import annotations
+from collections.abc import Callable
 from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
@@ -21,12 +22,11 @@ COMPONENT_DISPLAY_LABELS: dict[str, str] = {
 COMPARISON_EXCLUDED_COMPONENTS = {"Home pay", "Deductions"}
 
 @dataclass(frozen=True)
-class DepartmentBreakdown:
-    department: str
+class GroupBreakdown:
+    label: str
     total_gbp: Decimal
-    headcount: int
     share_pct: Decimal
-
+    headcount: int
 
 @dataclass(frozen=True)
 class ExpensivePersonReason:
@@ -48,7 +48,8 @@ class TeamAnalytics:
     total_gross_up_tax_gbp: Decimal
     total_tax_on_tax_gbp: Decimal
     tax_on_tax_share_pct: Decimal
-    by_department: tuple[DepartmentBreakdown, ...]
+    breakdown: tuple[GroupBreakdown, ...]
+    breakdown_by: str
     top_expensive: tuple[ExpensivePersonReason, ...]
     assumptions: tuple[str, ...]
 
@@ -73,6 +74,33 @@ def _person_components(estimate) -> dict[str, Decimal]:
     components["Immigration"] = components.get("Immigration", ZERO) + estimate.immigration_cost_gbp
     return components
 
+def _group_breakdown(
+    estimates,
+    key_fn: Callable[[object], str],
+    total_gbp: Decimal,
+) -> tuple[GroupBreakdown, ...]:
+    totals: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    counts: dict[str, int] = defaultdict(int)
+
+    for est in estimates:
+        label = key_fn(est)
+        totals[label] += est.two_year_total_gbp
+        counts[label] += 1
+
+    return tuple(
+        GroupBreakdown(
+            label=label,
+            total_gbp=group_total,
+            headcount=counts[label],
+            share_pct=_pct(group_total, total_gbp, ONE_DP),
+        )
+        for label, group_total in sorted(
+            totals.items(),
+            key=lambda item: item[1],
+            reverse=True,
+        )
+    )
+
 def team_analytics(selection) -> TeamAnalytics:
     valid_estimates = [est for est in selection.team if not est.error]
     team_size = len(valid_estimates)
@@ -91,7 +119,8 @@ def team_analytics(selection) -> TeamAnalytics:
             total_gross_up_tax_gbp=ZERO,
             total_tax_on_tax_gbp=ZERO,
             tax_on_tax_share_pct=ZERO,
-            by_department=(),
+            breakdown=(),
+            breakdown_by="department",
             top_expensive=(),
             assumptions=(),
         )
@@ -118,26 +147,23 @@ def team_analytics(selection) -> TeamAnalytics:
 
     tax_on_tax_share_pct = _pct(total_tax_on_tax_gbp, total_gbp, ONE_DP)
 
-    dept_totals: dict[str, Decimal] = defaultdict(lambda: ZERO)
-    dept_counts: dict[str, int] = defaultdict(int)
-    for est in valid_estimates:
-        dept_label = est.employee.get_department_display()
-        dept_totals[dept_label] += est.two_year_total_gbp
-        dept_counts[dept_label] += 1
-
-    by_department = tuple(
-        DepartmentBreakdown(
-            department=dept,
-            total_gbp=dept_total,
-            headcount=dept_counts[dept],
-            share_pct=_pct(dept_total, total_gbp, ONE_DP),
+    distinct_departments = {
+        est.employee.get_department_display() for est in valid_estimates
+    }
+    if len(distinct_departments) >= 2:
+        breakdown_by = "department"
+        breakdown = _group_breakdown(
+            valid_estimates,
+            lambda est: est.employee.get_department_display(),
+            total_gbp,
         )
-        for dept, dept_total in sorted(
-            dept_totals.items(),
-            key=lambda item: item[1],
-            reverse=True,
+    else:
+        breakdown_by = "role"
+        breakdown = _group_breakdown(
+            valid_estimates,
+            lambda est: est.employee.role,
+            total_gbp,
         )
-    )
 
     comparable_keys = [
         key for key in component_totals
@@ -199,7 +225,8 @@ def team_analytics(selection) -> TeamAnalytics:
         total_gross_up_tax_gbp=total_gross_up_tax_gbp,
         total_tax_on_tax_gbp=total_tax_on_tax_gbp,
         tax_on_tax_share_pct=tax_on_tax_share_pct,
-        by_department=by_department,
+        breakdown=breakdown,
+        breakdown_by=breakdown_by,
         top_expensive=tuple(top_expensive_list),
         assumptions=assumptions,
     )

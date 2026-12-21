@@ -1,4 +1,5 @@
 from datetime import date
+from collections import defaultdict
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpRequest, HttpResponse, JsonResponse
@@ -6,6 +7,9 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.views.decorators.http import require_POST
 from django.urls import reverse
 
+from . import immigration as immigration_module
+from . import rules as rules_module
+from .rules import Source, ESTV_CALCULATOR_SOURCE
 from .calculator import GrossUpConvergenceError, build_cost_table_result, PENNY
 from .forms import AssignmentCostForm, cleaned_data_to_calculator_inputs, MatchForm, GroupCriteriaForm
 from .immigration import IMMIGRATION_ASSUMPTIONS, IMMIGRATION_COST_LINES, IMMIGRATION_COST_TOTAL_GBP, IMMIGRATION_ROUTES, immigration_breakdown
@@ -35,7 +39,7 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
     group_form = GroupCriteriaForm(today=today)
     selection=None
     team_rows = []
-    active_sort = "default"
+    bench_rows = []
     excluded_other = []
     excluded_filter_counts = []
     over_by_gbp = None
@@ -121,7 +125,9 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
             over_by_gbp = abs(selection.difference_gbp)
         if selection is not None:
             raw_rows = build_team_rows(selection, criteria)
-            team_rows, active_sort = sort_rows(raw_rows, request.GET.get("sort", ""))
+            sorted_rows, _ = sort_rows(raw_rows)
+            team_rows = [row for row in sorted_rows if row.on_team]
+            bench_rows = [row for row in sorted_rows if not row.on_team]
             excluded_other, excluded_filter_counts = split_excluded(selection.excluded or [])
 
     voice_result_totals = None
@@ -152,11 +158,12 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
             "group_form": group_form,
             "selection": selection,
             "team_rows": team_rows,
-            "active_sort": active_sort,
+            "bench_rows": bench_rows,
             "excluded_other": excluded_other,
             "excluded_filter_counts": excluded_filter_counts,
             "over_by_gbp": over_by_gbp,
             "expired_team_message": expired_team_message,
+            "estv_calculator_url": ESTV_CALCULATOR_SOURCE.url,
         },
     )
 
@@ -304,17 +311,29 @@ def analytics_view(request: HttpRequest) -> HttpResponse:
 
     dept_slices = [
         {
-            "label": dept.department,
-            "amount_gbp": float(dept.total_gbp),
-            "share_pct": float(dept.share_pct),
-            "headcount": dept.headcount,
+            "label": item.label,
+            "amount_gbp": float(item.total_gbp),
+            "share_pct": float(item.share_pct),
+            "headcount": item.headcount,
         }
-        for dept in analytics.by_department[:5]
+        for item in analytics.breakdown
     ]
 
+    departments = {
+        est.employee.get_department_display()
+        for est in saved.selection.team
+        if not est.error
+    }
+    single_department = (
+        next(iter(departments))
+        if analytics.breakdown_by == "role" and len(departments) == 1
+        else None
+    )
+    
     chart_data = {
         "money_bars": money_bars,
         "departments": dept_slices,
+        "breakdown_by": analytics.breakdown_by,
     }
 
     return render(
@@ -326,8 +345,35 @@ def analytics_view(request: HttpRequest) -> HttpResponse:
             "budget_delta_gbp": abs(budget_delta_gbp),
             "within_budget": within_budget,
             "chart_data": chart_data,
+            "breakdown_by": analytics.breakdown_by,
+            "breakdown_department": single_department,
             "criteria": saved.criteria,
             "expired_team_message": None,
+            **base_voice_context(),
+        },
+    )
+
+def sources_view(request: HttpRequest) -> HttpResponse:
+    seen_ids: set[int] = set()
+    grouped: dict[str, list[Source]] = defaultdict(list)
+
+    for mod in (rules_module, immigration_module):
+        for attr in dir(mod):
+            val = getattr(mod, attr)
+            if isinstance(val, Source) and id(val) not in seen_ids:
+                seen_ids.add(id(val))
+                grouped[val.category or "Other"].append(val)
+
+    order = ["UK tax", "Social security", "Benefits", "Immigration", "Swiss"]
+    grouped_sources = [(cat, grouped.pop(cat)) for cat in order if cat in grouped]
+    grouped_sources.extend((cat, grouped[cat]) for cat in sorted(grouped))
+
+    return render(
+        request,
+        "estimator/sources.html",
+        {
+            "active_tab": "sources",
+            "grouped_sources": grouped_sources,
             **base_voice_context(),
         },
     )

@@ -69,14 +69,35 @@ document.addEventListener("DOMContentLoaded", () => {
     const deptCanvas = document.getElementById("department-donut-chart");
     const legendEl = document.getElementById("department-legend");
     if (deptCanvas && Array.isArray(data.departments) && data.departments.length > 0) {
-        const labels = data.departments.map((d) => d.label);
-        const values = data.departments.map((d) => d.amount_gbp);
-        const sliceColors = data.departments.map((_, idx) => DEPT_COLORS[idx % DEPT_COLORS.length]);
+        const rawGroups = data.departments;
+        const groups = rawGroups.length > 5
+            ? [
+                ...rawGroups.slice(0, 4),
+                rawGroups.slice(4).reduce(
+                    (acc, item) => ({
+                        label: "Other",
+                        amount_gbp: acc.amount_gbp + Number(item.amount_gbp || 0),
+                        share_pct: Number((acc.share_pct + Number(item.share_pct || 0)).toFixed(1)),
+                        headcount: acc.headcount + Number(item.headcount || 0),
+                    }),
+                    { label: "Other", amount_gbp: 0, share_pct: 0, headcount: 0 }
+                ),
+            ]
+            : rawGroups;
 
-        const topDept = data.departments[0];
+        const formatPeople = (count) => {
+            const n = Number(count || 0);
+            return `${n} ${n === 1 ? "person" : "people"}`;
+        };
+
+        const labels = groups.map((d) => d.label);
+        const values = groups.map((d) => d.amount_gbp);
+        const sliceColors = groups.map((_, idx) => DEPT_COLORS[idx % DEPT_COLORS.length]);
+
+        const topGroup = groups[0];
         const deptFindingEl = document.getElementById("dept-chart-finding");
-        if (deptFindingEl && topDept) {
-            deptFindingEl.textContent = `${topDept.label} accounts for ${topDept.share_pct}% of the team's cost.`;
+        if (deptFindingEl && topGroup) {
+            deptFindingEl.textContent = `${topGroup.label} accounts for ${topGroup.share_pct}% of the team's cost.`;
         }
 
         new Chart(deptCanvas, {
@@ -99,8 +120,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     tooltip: {
                         callbacks: {
                             label: (ctx) => {
-                                const dept = data.departments[ctx.dataIndex];
-                                return `${dept.label}: ${dept.share_pct}% · ${fmtGBP(dept.amount_gbp)}`;
+                                const group = groups[ctx.dataIndex];
+                                return `${group.label} · ${formatPeople(group.headcount)} · ${group.share_pct}%`;
                             },
                         },
                     },
@@ -109,14 +130,14 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         if (legendEl) {
-            legendEl.innerHTML = data.departments
-                .map((dept, idx) => {
+            legendEl.innerHTML = groups
+                .map((group, idx) => {
                     const color = sliceColors[idx];
                     return `
                         <li class="d-flex align-items-center justify-content-between py-1">
                             <span class="d-inline-flex align-items-center gap-2">
                                 <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${color};"></span>
-                                <span>${dept.label} ${dept.share_pct}% &middot; ${fmtGBP(dept.amount_gbp)}</span>
+                                <span>${group.label} &middot; ${formatPeople(group.headcount)} &middot; ${group.share_pct}%</span>
                             </span>
                         </li>
                     `;

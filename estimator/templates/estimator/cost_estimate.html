@@ -43,6 +43,21 @@
             {% endif %}
 
             {% if selection %}
+                <div class="card app-card mb-3">
+                    <div class="card-body">
+                        <div class="app-kpi-label">Team summary</div>
+                        <div class="app-kpi-value app-num">&pound;{{ selection.total_gbp|floatformat:"2g" }}</div>
+                        <p class="text-muted small mb-0 mt-1">
+                            {{ selection.team|length }} people selected against a &pound;{{ selection.budget_gbp|floatformat:"2g" }} budget;
+                            {% if selection.within_budget %}
+                                under by &pound;{{ selection.difference_gbp|floatformat:"2g" }}.
+                            {% else %}
+                                over by &pound;{{ over_by_gbp|floatformat:"2g" }}.
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+
                 {% for msg in selection.messages %}
                     <div class="alert alert-info py-2 small" role="alert">{{ msg }}</div>
                 {% endfor %}
@@ -99,55 +114,20 @@
 
                 <div class="card app-card mb-4">
                     <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-sm align-middle mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Pick</th>
-                                        <th><a href="?mode=group&sort={% if active_sort == 'name' %}-name{% else %}name{% endif %}">Name</a></th>
-                                        <th>Role</th>
-                                        <th>Department</th>
-                                        <th>Seniority</th>
-                                        <th class="text-end"><a href="?mode=group&sort={% if active_sort == 'fit' %}-fit{% else %}fit{% endif %}">Priority</a></th>
-                                        <th class="text-nowrap"><a href="?mode=group&sort={% if active_sort == 'start' %}-start{% else %}start{% endif %}">Earliest start</a></th>
-                                        <th class="text-end"><a href="?mode=group&sort={% if active_sort == 'cost' %}-cost{% else %}cost{% endif %}">2-yr cost</a></th>
-                                        <th class="text-end text-nowrap"><a href="?mode=group&sort={% if active_sort == 'multiple' %}-multiple{% else %}multiple{% endif %}">Multiple</a></th>
-                                        <th class="text-nowrap">Swiss tax</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for row in team_rows %}
-                                        <tr>
-                                            <td>
-                                                <input
-                                                    type="checkbox"
-                                                    name="selected"
-                                                    value="{{ row.estimate.employee.employee_id }}"
-                                                    {% if row.on_team %}checked{% endif %}
-                                                >
-                                            </td>
-                                            <td class="text-nowrap">
-                                                <a href="{% url 'estimator:person_detail' row.estimate.employee.employee_id %}">
-                                                    {{ row.estimate.employee.full_name }}
-                                                </a>
-                                            </td>
-                                            <td class="text-nowrap">{{ row.estimate.employee.role }}</td>
-                                            <td>{{ row.estimate.employee.get_department_display }}</td>
-                                            <td>{{ row.estimate.employee.get_seniority_display }}</td>
-                                            <td class="text-end">{{ row.estimate.employee.fit_score }}</td>
-                                            <td>{{ row.eligibility.earliest_start|date:"j M Y" }}</td>
-                                            <td class="text-end">&pound;{{ row.estimate.two_year_total_gbp|floatformat:"2g" }}</td>
-                                            <td class="text-end">{{ row.estimate.multiple_of_home_pay|floatformat:"2g" }}x</td>
-                                            <td><span class="badge bg-light text-dark border">{{ row.estimate.swiss_tax_source }}</span></td>
-                                            <td>{% if row.on_team %}Team{% else %}Bench{% endif %}</td>
-                                        </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
+                        {% include "estimator/_team_table.html" with rows=team_rows %}
                     </div>
                 </div>
+
+                {% if bench_rows %}
+                    <details class="card app-card mb-4">
+                        <summary class="card-body fw-semibold" style="cursor: pointer;">
+                            Other eligible people ({{ bench_rows|length }}), best priority first
+                        </summary>
+                        <div class="card-body pt-0">
+                            {% include "estimator/_team_table.html" with rows=bench_rows %}
+                        </div>
+                    </details>
+                {% endif %}
 
                 <details class="card app-card mb-4">
                     <summary class="card-body fw-semibold" style="cursor: pointer;">
@@ -172,7 +152,7 @@
                 </details>
             {% else %}
                 <div class="alert alert-secondary" role="status">
-                    Set a budget and click Suggest team
+                    Set a budget and click Suggest team to build a saved team.
                 </div>
             {% endif %}
         </form>
@@ -278,7 +258,7 @@
         {% endif %}
 
         <details class="mb-4"{% if own_figures_open %} open {% endif %}>
-            <summary class="fw-semibold mb-3" style="cursor:pointer;">Use your own figures</summary>
+            <summary class="fw-semibold mb-3" style="cursor:pointer;">Estimate someone not in the list</summary>
 
             {% if result %}
                 <div class="row g-3 mb-4">
@@ -340,102 +320,48 @@
                                 <div class="app-group-heading">Move</div>
                                 <div class="row g-2 mb-3">
                                     <div class="col-6">
-                                        <label for="{{ form.home_country.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.home_country.label }}</label>
-                                        {{ form.home_country }}
-                                        {% if form.home_country.help_text %}<div class="form-text small">{{ form.home_country.help_text }}</div>{% endif %}
-                                        {% for error in form.home_country.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                        {% include "estimator/_field.html" with field=form.home_country %}
                                     </div>
                                     <div class="col-6">
-                                        <label for="{{ form.host_country.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.host_country.label }}</label>
-                                        {{ form.host_country }}
-                                        {% if form.host_country.help_text %}<div class="form-text small">{{ form.host_country.help_text }}</div>{% endif %}
-                                        {% for error in form.host_country.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                        {% include "estimator/_field.html" with field=form.host_country %}
                                     </div>
                                 </div>
 
                                 <div class="app-group-heading">Pay</div>
                                 <div class="row g-2 mb-2">
                                     <div class="col-6">
-                                        <label for="{{ form.annual_salary_chf.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.annual_salary_chf.label }}</label>
-                                        <div class="input-group">
-                                            {{ form.annual_salary_chf }}
-                                            <span class="input-group-text">CHF</span>
-                                        </div>
-                                        {% if form.annual_salary_chf.help_text %}<div class="form-text small">{{ form.annual_salary_chf.help_text }}</div>{% endif %}
-                                        {% for error in form.annual_salary_chf.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                        {% include "estimator/_field.html" with field=form.annual_salary_chf unit="CHF" %}
                                     </div>
                                     <div class="col-6">
-                                        <label for="{{ form.annual_bonus_chf.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.annual_bonus_chf.label }}</label>
-                                        <div class="input-group">
-                                            {{ form.annual_bonus_chf }}
-                                            <span class="input-group-text">CHF</span>
-                                        </div>
-                                        {% if form.annual_bonus_chf.help_text %}<div class="form-text small">{{ form.annual_bonus_chf.help_text }}</div>{% endif %}
-                                        {% for error in form.annual_bonus_chf.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                        {% include "estimator/_field.html" with field=form.annual_bonus_chf unit="CHF" %}
                                     </div>
                                 </div>
 
                                 <div class="row g-2 mb-3">
                                     <div class="col-6">
-                                        <label for="{{ form.exchange_rate_chf_per_gbp.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.exchange_rate_chf_per_gbp.label }}</label>
-                                        <div class="input-group">
-                                            {{ form.exchange_rate_chf_per_gbp }}
-                                            <span class="input-group-text">CHF/&pound;</span>
-                                        </div>
-                                        {% if form.exchange_rate_chf_per_gbp.help_text %}<div class="form-text small">{{ form.exchange_rate_chf_per_gbp.help_text }}</div>{% endif %}
-                                        {% for error in form.exchange_rate_chf_per_gbp.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                        {% include "estimator/_field.html" with field=form.exchange_rate_chf_per_gbp unit="CHF/&pound;" %}
                                     </div>
                                     <div class="col-6">
-                                        <label for="{{ form.hypothetical_swiss_tax_chf.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.hypothetical_swiss_tax_chf.label }}</label>
-                                        <div class="input-group">
-                                            {{ form.hypothetical_swiss_tax_chf }}
-                                            <span class="input-group-text">CHF</span>
-                                        </div>
-                                        {% if form.hypothetical_swiss_tax_chf.help_text %}<div class="form-text small">{{ form.hypothetical_swiss_tax_chf.help_text }}</div>{% endif %}
-                                        {% for error in form.hypothetical_swiss_tax_chf.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                        {% include "estimator/_field.html" with field=form.hypothetical_swiss_tax_chf unit="CHF" help_url=estv_calculator_url help_link_label="ESTV calculator" %}
                                     </div>
                                 </div>
 
                                 <div class="app-group-heading">Benefits</div>
                                 <div class="row g-2 mb-2">
                                     <div class="col-6">
-                                        <label for="{{ form.london_housing_monthly_gbp.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.london_housing_monthly_gbp.label }}</label>
-                                        <div class="input-group">
-                                            {{ form.london_housing_monthly_gbp }}
-                                            <span class="input-group-text">&pound;</span>
-                                        </div>
-                                        {% if form.london_housing_monthly_gbp.help_text %}<div class="form-text small">{{ form.london_housing_monthly_gbp.help_text }}</div>{% endif %}
-                                        {% for error in form.london_housing_monthly_gbp.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                        {% include "estimator/_field.html" with field=form.london_housing_monthly_gbp unit="&pound;" %}
                                     </div>
                                     <div class="col-6">
-                                        <label for="{{ form.relocation_allowance_chf.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.relocation_allowance_chf.label }}</label>
-                                        <div class="input-group">
-                                            {{ form.relocation_allowance_chf }}
-                                            <span class="input-group-text">CHF</span>
-                                        </div>
-                                        {% if form.relocation_allowance_chf.help_text %}<div class="form-text small">{{ form.relocation_allowance_chf.help_text }}</div>{% endif %}
-                                        {% for error in form.relocation_allowance_chf.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                        {% include "estimator/_field.html" with field=form.relocation_allowance_chf unit="CHF" %}
                                     </div>
                                 </div>
 
                                 <div class="row g-2 mb-3">
                                     <div class="col-6">
-                                        <label for="{{ form.moving_costs_gbp.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.moving_costs_gbp.label }}</label>
-                                        <div class="input-group">
-                                            {{ form.moving_costs_gbp }}
-                                            <span class="input-group-text">&pound;</span>
-                                        </div>
-                                        {% if form.moving_costs_gbp.help_text %}<div class="form-text small">{{ form.moving_costs_gbp.help_text }}</div>{% endif %}
-                                        {% for error in form.moving_costs_gbp.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                        {% include "estimator/_field.html" with field=form.moving_costs_gbp unit="&pound;" %}
                                     </div>
                                     <div class="col-6">
-                                        <label for="{{ form.temporary_housing_gbp.id_for_label }}" class="form-label small fw-semibold mb-1">{{ form.temporary_housing_gbp.label }}</label>
-                                        <div class="input-group">
-                                            {{ form.temporary_housing_gbp }}
-                                            <span class="input-group-text">&pound;</span>
-                                        </div>
-                                        {% if form.temporary_housing_gbp.help_text %}<div class="form-text small">{{ form.temporary_housing_gbp.help_text }}</div>{% endif %}
-                                        {% for error in form.temporary_housing_gbp.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                                        {% include "estimator/_field.html" with field=form.temporary_housing_gbp unit="&pound;" %}
                                     </div>
                                 </div>
 
@@ -453,7 +379,7 @@
                             {% if result %}
                                 {% include "estimator/_cost_table.html" with result=result %}
                             {% else %}
-                                <p class="text-muted mb-0">Enter the inputs and press Calculate</p>
+                                <p class="text-muted mb-0">Enter assignment inputs and press Calculate to see the two-year breakdown.</p>
                             {% endif %}
                         </div>
                     </div>

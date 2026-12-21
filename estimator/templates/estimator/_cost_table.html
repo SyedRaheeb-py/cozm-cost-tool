@@ -21,21 +21,63 @@
                             {% if row.note %}
                                 <div class="app-row-note">{{ row.note }}</div>
                             {% endif %}
+
+                            {% if row.explanation or row.gross_up_history_head %}
+                                <details class="mt-1">
+                                    <summary class="small text-muted">How was this calculated?</summary>
+                                    <div class="small text-muted mt-1">
+                                        {% if row.explanation %}<p class="mb-1">{{ row.explanation }}</p>{% endif %}
+                                        {% if row.gross_up_history_head %}
+                                            <table class="table table-sm mt-2 mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Round</th>
+                                                        <th class="text-end">T (&pound;)</th>
+                                                        <th class="text-end">Change (&pound;)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for r_num, t_val, delta_val in row.gross_up_history_head %}
+                                                        <tr>
+                                                            <td>{{ r_num }}</td>
+                                                            <td class="text-end app-num">{{ t_val|floatformat:"2g" }}</td>
+                                                            <td class="text-end app-num">{{ delta_val|floatformat:"2g" }}</td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                    {% if row.gross_up_has_ellipsis %}
+                                                        <tr><td colspan="3" class="text-center text-muted">&hellip;</td></tr>
+                                                    {% endif %}
+                                                    {% for r_num, t_val, delta_val in row.gross_up_history_tail %}
+                                                        <tr>
+                                                            <td>{{ r_num }}</td>
+                                                            <td class="text-end app-num">{{ t_val|floatformat:"2g" }}</td>
+                                                            <td class="text-end app-num">{{ delta_val|floatformat:"2g" }}</td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        {% endif %}
+                                    </div>
+                                </details>
+                            {% endif %}
                         </td>
-                        <td>
-                            {% if row.tag %}
-                                <span class="badge rounded-pill {{ row.tag_css_class }}">{{ row.tag }}</span>
+                        <td class="app-tax-plain">
+                            {% if row.tag == "taxable cash" %}
+                                <span data-bs-toggle="tooltip" title="Taxable cash: paid as cash and subject to PAYE income tax.">Taxable cash</span>
+                            {% elif row.tag == "taxable benefit in kind" %}
+                                <span data-bs-toggle="tooltip" title="Taxable benefit: treated as employment income for UK tax.">Taxable benefit</span>
+                            {% elif row.tag == "not taxable in the UK" %}
+                                <span data-bs-toggle="tooltip" 
+                                title="Not taxable: qualifying relocation costs up to £8,000 are exempt.">Not taxable</span>
                             {% endif %}
                         </td>
                         <td class="text-end text-nowrap">{{ row.year_1_gbp|floatformat:"2g" }}</td>
                         <td class="text-end text-nowrap">{{ row.year_2_gbp|floatformat:"2g" }}</td>
-                        <td>
+                        <td class="text-nowrap">
                             {% for source in row.sources %}
-                            <div class="mb-1">
-                                <a href="{{ source.cited_url }}"
-                                target="_blank"
-                                rel="noopener"{% if source.highlight %} title="Opens the official page with this text highlighted"{% endif %}>{{ source.label }}{% if source.highlight %} &middot; <mark class="app-cite-mark">{{ source.highlight }}</mark>{% endif %}</a>
-                            </div>
+                                <div class="mb-1">
+                                    {% include "estimator/_source_link.html" with source=source %}
+                                </div>
                             {% endfor %}
                         </td>
                     </tr>
