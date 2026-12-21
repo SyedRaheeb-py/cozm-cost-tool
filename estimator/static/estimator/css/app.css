@@ -207,6 +207,15 @@ body {
     color: var(--cozm-slate);
 }
 
+.voice-panel {
+    position: fixed;
+    bottom: 1rem;
+    right: 1rem;
+    width: 320px;
+    max-width: calc(100vw - 2rem);
+    z-index: 1080;
+}
+
 [data-sortable-table] th,
 [data-sortable-table] td {
     padding-left: 0.75rem;

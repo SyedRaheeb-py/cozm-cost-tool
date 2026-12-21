@@ -18,7 +18,7 @@ from .state import employee_choices, criteria_from_form, current_selection, save
 from .group import all_estimates, Assumptions, estimate_group
 from .selection import rank_matches
 from .presenters import build_team_rows, sort_rows, split_excluded
-from .analytics import team_analytics
+from .analytics import team_analytics, COMPONENT_DISPLAY_LABELS, COMPARISON_EXCLUDED_COMPONENTS
 
 def cost_estimate_view(request: HttpRequest) -> HttpResponse:
     if request.method == "POST" and not request.POST.get("action"):
@@ -151,7 +151,7 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
             "employee_error": employee_error,
             "active_tab": "cost_estimate",
             "voice_result_totals": voice_result_totals,
-            **base_voice_context(),
+            **base_voice_context(request),
             "match_form": match_form,
             "match_result": match_result,
             "own_figures_open": own_figures_open,
@@ -187,14 +187,14 @@ def immigration_view(request: HttpRequest) -> HttpResponse:
             "cost_lines": IMMIGRATION_COST_LINES,
             "cost_total_gbp": IMMIGRATION_COST_TOTAL_GBP,
             "assumptions": IMMIGRATION_ASSUMPTIONS,
-            **base_voice_context(),
+            **base_voice_context(request),
         },
     )
 
 def fmt_penny(value: Decimal) -> str:
     return str(value.quantize(PENNY, rounding=ROUND_HALF_UP))
 
-def base_voice_context() -> dict:
+def base_voice_context(request: HttpRequest) -> dict:
     recommended = next(
         (route for route in IMMIGRATION_ROUTES if route.recommended),
         IMMIGRATION_ROUTES[0],
@@ -202,13 +202,16 @@ def base_voice_context() -> dict:
     return {
         "voice_urls": {
             "cost_estimate": reverse("estimator:cost_estimate"),
+            "analytics": reverse("estimator:analytics"),
             "immigration": reverse("estimator:immigration"),
+            "sources": reverse("estimator:sources"),
             "cost_estimate_json": reverse("estimator:cost_estimate_json"),
         },
         "voice_immigration": {
             "total_gbp": fmt_penny(IMMIGRATION_COST_TOTAL_GBP),
             "recommended_route": recommended.name,
         },
+        "voice_team": voice_team_summary(request),
     }
 
 @require_POST
@@ -252,6 +255,15 @@ def person_detail_view(request: HttpRequest, employee_id: str) -> HttpResponse:
         (line.amount_gbp for line in immigration_lines),
         Decimal("0.00"),
     )
+    voice_result_totals = None
+    if estimate is not None and not getattr(estimate, "error", None) and estimate.cost_result is not None:
+         voice_result_totals = {
+            "person_name": f"{employee.first_name} {employee.last_name}".strip(),
+            "year_1_total_gbp": fmt_penny(estimate.cost_result.year_1_total_gbp),
+            "year_2_total_gbp": fmt_penny(estimate.cost_result.year_2_total_gbp),
+            "two_year_total_gbp": fmt_penny(estimate.two_year_total_gbp),
+            "multiple_of_home_pay": fmt_penny(estimate.multiple_of_home_pay),
+        }
 
     return render(
         request,
@@ -262,8 +274,9 @@ def person_detail_view(request: HttpRequest, employee_id: str) -> HttpResponse:
             "estimate": estimate,
             "estimate_error": estimate_error,
             "immigration_lines": immigration_lines,
-            **base_voice_context(),
+            **base_voice_context(request),
             "immigration_total_gbp": immigration_total_gbp,
+            "voice_result_totals": voice_result_totals,
         },
     )
 
@@ -285,7 +298,7 @@ def analytics_view(request: HttpRequest) -> HttpResponse:
                     if had_saved_team
                     else None
                 ),
-                **base_voice_context(),
+                **base_voice_context(request),
             },
         )
 
@@ -349,7 +362,7 @@ def analytics_view(request: HttpRequest) -> HttpResponse:
             "breakdown_department": single_department,
             "criteria": saved.criteria,
             "expired_team_message": None,
-            **base_voice_context(),
+            **base_voice_context(request),
         },
     )
 
@@ -374,6 +387,54 @@ def sources_view(request: HttpRequest) -> HttpResponse:
         {
             "active_tab": "sources",
             "grouped_sources": grouped_sources,
-            **base_voice_context(),
+            **base_voice_context(request),
         },
     )
+
+def voice_team_summary(request: HttpRequest) -> dict | None:
+    saved = current_selection(request.session, today=date.today())
+    if saved is None or saved.selection is None:
+        return None
+
+    selection = saved.selection
+    analytics = team_analytics(selection)
+
+    difference_gbp = abs(analytics.budget_gbp - analytics.total_gbp)
+    within_budget = analytics.total_gbp <= analytics.budget_gbp
+
+    most_expensive_name = None
+    most_expensive_gbp = None
+    if analytics.top_expensive:
+        top_item = analytics.top_expensive[0]
+        top_est = getattr(top_item, "estimate", top_item)
+        emp = getattr(top_est, "employee", None)
+        if emp is not None:
+            most_expensive_name = f"{emp.first_name} {emp.last_name}".strip()
+        most_expensive_gbp = fmt_penny(getattr(top_est, "two_year_total_gbp", Decimal("0")))
+
+    eligible_components = [
+        (key, amount)
+        for key, amount in analytics.component_totals_gbp.items()
+        if key not in COMPARISON_EXCLUDED_COMPONENTS
+    ]
+    if eligible_components:
+        biggest_key, biggest_amount = max(eligible_components, key=lambda pair: pair[1])
+        biggest_cost_label = COMPONENT_DISPLAY_LABELS.get(biggest_key, biggest_key)
+        biggest_cost_gbp = fmt_penny(biggest_amount)
+    else:
+        biggest_cost_label = None
+        biggest_cost_gbp = None
+
+    return {
+        "team_size": analytics.team_size,
+        "headcount": selection.criteria.headcount if getattr(selection, "criteria", None) else analytics.team_size,
+        "total_gbp": fmt_penny(analytics.total_gbp),
+        "budget_gbp": fmt_penny(analytics.budget_gbp),
+        "difference_gbp": fmt_penny(difference_gbp),
+        "within_budget": within_budget,
+        "tax_on_tax_gbp": fmt_penny(analytics.total_tax_on_tax_gbp),
+        "most_expensive_name": most_expensive_name,
+        "most_expensive_gbp": most_expensive_gbp,
+        "biggest_cost_label": biggest_cost_label,
+        "biggest_cost_gbp": biggest_cost_gbp,
+    }
