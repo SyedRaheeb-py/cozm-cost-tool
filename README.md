@@ -1,64 +1,104 @@
-# UK / Swiss Assignment Cost Estimator
+# UK / Swiss Assignment Cost Tool
 
-A Django web application for estimating two-year employer assignment costs for a move from Switzerland to the United Kingdom using **2026/27** UK rules. It provides two tabs: a **Cost estimate** tab for pay, benefits, grossed-up UK tax, and deductions, and an **Immigration** tab covering visa, business visit, passport, sponsor obligations, timelines, and immigration fees.
+A Django web app that estimates what it costs an employer to send employees from Switzerland to the United Kingdom for a fixed two-year assignment under tax equalisation, using **2026/27** UK rules. It works for one person or for a group: for example, choosing 20 people out of 200 for a project, within a budget and a start date. Every tax and cost figure links to the official page it comes from, with the supporting passage highlighted.
 
-## Requirements
+## What changed in this new update
+1. **Front end:** a new layout with tabs for Cost estimate, Analytics, Immigration and Sources. There are separate Group and Individual modes, a name search dropdown, a sortable team table with alternatives collapsed, and plain-English labels and tooltips. 
+**Why:** so it works like a product and makes sense to a first-time user.
+2. **Citations:** every figure links to its official source and highlights the whole passage, not a fragment. Each row has a plain-English "How was this calculated?". Client-supplied figures are marked "Client input", and a Sources page lists every source with when it was last checked. 
+**Why:** to make every number easy to check, and to answer Benjamin's point about highlighting whole paragraphs.
+3. **Multi-person estimate:** set headcount, budget and start date, and the tool suggests a team ranked by the client's priority, fitted to the budget and checked against each person's earliest start. Compare costs side by side, swap people and see the budget change. 
+**Why:** to cover "choose 20 of 200 within a budget and timeline".
+4. **Analytics:** total against budget, where the money goes, how much is tax on tax, cost by department (or by role), and the five most expensive people with the reason for each. 
+**Why:** a quick summary of the whole group.
+5. **Voice:** ask "give me a summary", "are we within budget" and similar. An LLM only works out what was asked; all numbers come from the app, and keywords are the fallback. If no team is saved, it suggests one first. 
+**Why:** it's the idea from my interview. Eval on 29 phrases: keywords 86%, LLM 95% of the 20 it answered (9 hit the free-tier rate limit).
 
-* **Python 3.10+** (required for `str | None` union type annotations)
-* **Django 5.2** (pinned in `requirements.txt`)
 
-## Install and Run
+## What it does
+
+| Area | What you get |
+|---|---|
+| **Group estimate** | Set headcount, budget, target start date and optional department, seniority or skill. The tool suggests a team within budget, ranked by the client's priority score, and shows who can start in time. Compare people side by side, sort any column, swap people in or out and see the budget change. People who missed out are listed under "Other eligible people", and people who can't take part are listed with the reason. |
+| **Individual estimate** | Search any employee by name or ID, or estimate someone not in the list. Each person gets a four-section cost table: home pay, assignment benefits, UK tax and employer charges (including the iterative gross-up), and Swiss deductions. It shows year 1, year 2, two-year totals and the multiple of home pay. |
+| **Citations** | Each figure links to GOV.UK, HMRC manuals, legislation.gov.uk or Swiss federal sources. Each link opens the page and highlights the whole passage, using scroll-to-text fragments. A tooltip shows the quoted text, "How was this calculated?" explains every row in plain English and shows the gross-up rounds, and figures supplied by the client are marked "Client input". The **Sources** page lists every source by category, with what it's used for and when it was last checked. |
+| **Analytics** | A summary of the saved team: total against budget, average cost, where the money goes (UK tax, benefits, immigration and so on), how much of the UK tax is tax on tax, cost by department (or by role when the team is from one department), and the five most expensive people with the reason for each. |
+| **Immigration** | The recommended visa route, eligibility checks, timeline, and employer and employee costs, including dependants and the Immigration Health Surcharge, each with its source. |
+| **Voice** | Press the microphone and ask, for example: "give me a summary", "are we within budget", "who is the most expensive", "what's the year one cost" or "show analytics". If no team is saved yet, voice runs Suggest team first and then answers. |
+
+## Setup
+
+You need **Python 3.10 or newer**.
 
 ```bash
 git clone https://github.com/SyedRaheeb-py/cozm-cost-tool.git
 cd cozm-cost-tool
 python -m venv venv
-venv\Scripts\activate
+venv\Scripts\activate          # Windows
 pip install -r requirements.txt
+python manage.py migrate
+python manage.py import_employees
 python manage.py runserver
 ```
 
-Once the development server starts, open `http://127.0.0.1:8000/` in your browser. In production or shared environments, set `DJANGO_SECRET_KEY` in the environment; the application reads `DJANGO_SECRET_KEY` from the environment and uses a development-only fallback when unset.
+Open http://127.0.0.1:8000/.
 
-## What's new
+`import_employees` loads the 200 mock employees from `estimator/data/employees.csv`. To make a fresh set, run `python manage.py generate_employees` first.
 
-* **Bootstrap layout:** Structured `base.html` and `cost_estimate.html` using Bootstrap 5 grid rows/columns, cards, responsive tables, badges, input groups, and collapsible assumptions (`<details>`) so inputs, KPIs, and line-item cost tables stay clear across desktop and mobile viewports.
-* **Text-fragment citations:** Added `Source.cited_url` URL-encoding helpers (`#:~:text=...` with spaces, pound signs, hyphens, and punctuation encoded) on immigration criteria, timelines, cost lines, and UK/HMRC calculation sources so links open official pages and highlight the exact supporting text.
-* **Routes:** Wired named URLs in `urls.py` (`cost_estimate`, `immigration`, and `@require_POST`-protected `cost_estimate_json` at `estimate/json/`) paired with Django views that evaluate `AssignmentCostForm`, handle `GrossUpConvergenceError`, and format `Decimal` totals to `PENNY` (`ROUND_HALF_UP`).
-* **Web Speech API voice (Chrome/Edge recommended):** Added `json_script` context injection in `base.html` and client-side logic in `voice.js` using `SpeechRecognition` / `webkitSpeechRecognition` (`en-GB`), `speechSynthesis`, `Intl.NumberFormat` GBP formatting, background `fetch()` to `/estimate/json/` with automatic form submission on `onend`, form `input`/`change` cache invalidation, `not-allowed` and `network` error handling, and a disabled-button fallback in browsers without speech recognition (such as Firefox); Chrome or Edge is recommended for live voice recognition.
+### Optional: LLM voice
 
-## Tests
+Voice works without any setup, using keyword matching. To let users ask in their own words, copy `.env.example` to `.env` and fill in:
 
-Run the test suite with:
+```
+GROQ_API_KEY=your-key
+GROQ_MODEL=openai/gpt-oss-20b
+```
+
+If the key is missing, or the call fails or times out, voice falls back to keywords automatically. **Privacy:** only the spoken text is sent to Groq, never names, salaries or other employee data. The LLM only chooses which question was asked. Every number in an answer is calculated by the app, not the LLM.
+
+For production, also set `DJANGO_SECRET_KEY`.
+
+Voice recognition needs **Chrome or Edge**. In other browsers the microphone button is disabled.
+
+## Tests and evals
 
 ```bash
 python manage.py test
+python manage.py eval_voice
 ```
 
-The test suite currently contains **41 tests** covering UK income tax and Personal Allowance tapering, Swiss social security and currency rounding, benefit exemption/taxability tagging, iterative gross-up convergence, form validation, views/URLs, and immigration requirements/links. It explicitly asserts the reference two-year figures, including the **£549,015.54** two-year total and the **1.78×** multiple of home pay.
+- `test` runs 79 tests covering UK tax and Personal Allowance tapering, Swiss social security, the relocation exemption, the gross-up, team selection, views and immigration. They assert the brief's reference case: a two-year total of **£549,015.54** and a multiple of **1.78×** home pay.
+- `eval_voice` runs 29 phrases through both voice methods and prints their accuracy. The latest run: keywords **25/29** (86%), LLM **19 of the 20 phrases it answered**, and **9** went unanswered because of rate limits. None of the eval phrases appear in the LLM prompt.
 
-## How It Works
+## How it works
 
-When a user submits the cost estimate form, Django routes the request to the cost view, which validates inputs via `AssignmentCostForm`, converts and evaluates benefits and social security figures, solves the gross-up equation iteratively so income tax and tax-on-tax converge consistently, and renders the structured cost breakdown table; the immigration view passes structured guidance data, cost lines, and assumptions straight to its template. Statutory thresholds, rates, and source citations live as structured data in `estimator/rules.py` and `estimator/immigration.py` rather than being hardcoded across views or templates. See [docs/design.md](docs/design.md) for full architecture and design notes.
+- **`calculator.py`** builds the cost table. The UK tax T is solved by iteration, because the tax the employer pays is itself taxable: T = UKTax(I + T). It repeats until the change is under a penny, and tax on tax is reported as T − UKTax(I).
+- **`group.py` and `selection.py`** estimate every employee. They then pick the team: highest priority first, cheapest on ties, with swaps until the team fits the budget. Each person's earliest start is the latest of: their availability, today plus their notice period, and today plus 3 weeks for the visa.
+- **`analytics.py`** summarises the saved team. **`immigration.py`** holds visa routes, fees and timelines.
+- **`rules.py`** holds every rate, threshold and `Source` in one place, so no figure is typed into a view or template.
+- **`voice_intent.py`** sorts a spoken question into one of 11 intents (LLM first, keywords as fallback). `voice.js` then answers from data the page already has.
 
-## Key Assumptions
+See [docs/design.md](docs/design.md) for the design and [docs/sources.md](docs/sources.md) for the research notes.
 
-* **Social security (PDA1):** The employee remains covered by the Swiss social security scheme under a PDA1 certificate for the assignment, so no UK National Insurance or Class 1A NI is charged.
-* **Hypothetical Swiss tax:** Taken from the Swiss Federal Tax Administration (ESTV) calculator for the 2026 tax year (Zurich city, single, no church tax) and treated as an input rather than recalculated from scratch.
-* **Relocation exemption:** The **£8,000** UK qualifying relocation exemption is shared between moving costs and temporary housing, and any unused portion of the cap carries forward into Year 2.
-* **Immigration costs:** Immigration fees and timelines live on the **Immigration** tab and are kept separate from the pay, benefits, and tax cost table on the **Cost estimate** tab.
+## Key assumptions
+
+- **Social security:** employees stay in the Swiss scheme under a PDA1 certificate, so no UK employer or Class 1A National Insurance is due.
+- **Hypothetical Swiss tax** comes from the ESTV calculator (2026, Zurich, single, no church tax), interpolated by income. It can be overridden for an individual.
+- **Relocation:** the £8,000 exemption is shared between moving costs and temporary housing.
+- **Priority** is supplied by the client, for example a performance rating. The mock data uses made-up scores.
+- **Assignment length** is fixed at two years.
 
 ## Limitations
 
-* Supports a single assignment direction only (Switzerland to the United Kingdom).
-* Immigration figures and guidance are fixed for the reference test case rather than dynamically calculated from user inputs.
-* Does not persist estimates or user data to a database.
-* Does not model Scottish income tax bands or rates.
+- One direction only: Switzerland to the UK. Scottish tax bands aren't modelled.
+- The employee data is mock data. The saved team is held in the browser session, not in user accounts.
+- The ESTV calculator has no permanent result links, so the Swiss tax citation opens the calculator rather than a specific result.
+- Scroll-to-text highlighting works when a link is clicked, in Chromium browsers.
 
 ## Use of AI
 
-I used Claude to research and verify UK and Swiss tax and immigration rules against official sources, explain Django and tax concepts while I was learning, plan the implementation steps, and review my code in words. Whenever Claude pointed out a bug or edge case, I fixed it myself.
+I used Claude to research and verify UK and Swiss tax and immigration rules against official sources, to explain Django and tax concepts, to plan each step, to review my code in words, and to check every citation link. All code was written by me. Claude also formatted this README, which I reviewed and edited.
 
-## Video Walkthrough
+## Loom walkthrough
 
-https://www.loom.com/share/51bc5fa060084ea68a5151469720d99e
+- Loom walkthrough (Old): https://www.loom.com/share/51bc5fa060084ea68a5151469720d99e 
