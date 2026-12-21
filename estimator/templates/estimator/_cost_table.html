@@ -1,0 +1,120 @@
+<div class="table-responsive">
+    <table class="table align-middle cost-table mb-4">
+        <thead>
+            <tr>
+                <th class="text-nowrap">Line item</th>
+                <th class="text-nowrap">Tag</th>
+                <th class="text-end text-nowrap">Year 1 (£)</th>
+                <th class="text-end text-nowrap">Year 2 (£)</th>
+                <th class="text-nowrap">Source</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for section in result.sections %}
+                <tr class="app-section-row">
+                    <td colspan="5">{{ section.title }}</td>
+                </tr>
+                {% for row in section.rows %}
+                    <tr>
+                        <td>
+                            <div>{{ row.label }}</div>
+                            {% if row.note %}
+                                <div class="app-row-note">{{ row.note }}</div>
+                            {% endif %}
+
+                            {% if row.explanation or row.gross_up_history_head %}
+                                <details class="mt-1">
+                                    <summary class="small text-muted">How was this calculated?</summary>
+                                    <div class="small text-muted mt-1">
+                                        {% if row.explanation %}<p class="mb-1">{{ row.explanation }}</p>{% endif %}
+                                        {% if row.gross_up_history_head %}
+                                            <table class="table table-sm mt-2 mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Round</th>
+                                                        <th class="text-end">T (&pound;)</th>
+                                                        <th class="text-end">Change (&pound;)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for r_num, t_val, delta_val in row.gross_up_history_head %}
+                                                        <tr>
+                                                            <td>{{ r_num }}</td>
+                                                            <td class="text-end app-num">{{ t_val|floatformat:"2g" }}</td>
+                                                            <td class="text-end app-num">{{ delta_val|floatformat:"2g" }}</td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                    {% if row.gross_up_has_ellipsis %}
+                                                        <tr><td colspan="3" class="text-center text-muted">&hellip;</td></tr>
+                                                    {% endif %}
+                                                    {% for r_num, t_val, delta_val in row.gross_up_history_tail %}
+                                                        <tr>
+                                                            <td>{{ r_num }}</td>
+                                                            <td class="text-end app-num">{{ t_val|floatformat:"2g" }}</td>
+                                                            <td class="text-end app-num">{{ delta_val|floatformat:"2g" }}</td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        {% endif %}
+                                    </div>
+                                </details>
+                            {% endif %}
+                        </td>
+                        <td class="app-tax-plain">
+                            {% if row.tag == "taxable cash" %}
+                                <span data-bs-toggle="tooltip" title="Taxable cash: paid as cash and subject to PAYE income tax.">Taxable cash</span>
+                            {% elif row.tag == "taxable benefit in kind" %}
+                                <span data-bs-toggle="tooltip" title="Taxable benefit: treated as employment income for UK tax.">Taxable benefit</span>
+                            {% elif row.tag == "not taxable in the UK" %}
+                                <span data-bs-toggle="tooltip" 
+                                title="Not taxable: qualifying relocation costs up to £8,000 are exempt.">Not taxable</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end text-nowrap">{{ row.year_1_gbp|floatformat:"2g" }}</td>
+                        <td class="text-end text-nowrap">{{ row.year_2_gbp|floatformat:"2g" }}</td>
+                        <td class="text-nowrap">
+                            {% for source in row.sources %}
+                                <div class="mb-1">
+                                    {% include "estimator/_source_link.html" with source=source %}
+                                </div>
+                            {% empty %}
+                                <span
+                                    class="text-muted small"
+                                    data-bs-toggle="tooltip"
+                                    title="Supplied by the client, for example salary, bonus and the exchange rate. Not taken from a government source."
+                                >Client input</span>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            {% endfor %}
+
+            <tr class="total-row fw-bold">
+                <td colspan="2">Year total</td>
+                <td class="text-end text-nowrap">{{ result.year_1_total_gbp|floatformat:"2g" }}</td>
+                <td class="text-end text-nowrap">{{ result.year_2_total_gbp|floatformat:"2g" }}</td>
+                <td></td>
+            </tr>
+            <tr class="total-row fw-bold">
+                <td colspan="2">2-year total</td>
+                <td class="text-end" colspan="2">{{ result.two_year_total_gbp|floatformat:"2g" }}</td>
+                <td></td>
+            </tr>
+            <tr class="total-row fw-bold">
+                <td colspan="2">Multiple of home pay</td>
+                <td class="text-end" colspan="2">{{ result.multiple_of_home_pay|floatformat:"2g" }}</td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<details class="app-assumptions">
+    <summary class="fw-semibold">Assumptions ({{ result.assumptions|length }})</summary>
+    <ul class="mt-2 mb-0 small">
+        {% for assumption in result.assumptions %}
+            <li>{{ assumption }}</li>
+        {% endfor %}
+    </ul>
+</details>

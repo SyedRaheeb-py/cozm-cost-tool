@@ -1,0 +1,49 @@
+{% extends "estimator/base.html" %}
+{% block title %}Sources - UK / Swiss Assignment Estimator{% endblock %}
+
+{% block content %}
+    <div class="card app-card mb-4">
+        <div class="card-body">
+            <h2 class="h5 fw-bold mb-1">Sources</h2>
+            <p class="text-muted small mb-0">
+                Every rule, calculator, and fee source used by the estimator, grouped by category.
+            </p>
+        </div>
+    </div>
+
+    {% if grouped_sources %}
+        {% for category, sources in grouped_sources %}
+            <div class="card app-card mb-4">
+                <div class="card-body">
+                    <h3 class="h6 fw-bold mb-3">{{ category }}</h3>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Source</th>
+                                    <th>Used for</th>
+                                    <th class="text-nowrap">Last checked</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for source in sources %}
+                                    <tr>
+                                        <td>{% include "estimator/_source_link.html" with source=source %}</td>
+                                        <td>{{ source.used_for|default:"—" }}</td>
+                                        <td class="text-nowrap app-num">
+                                            {% if source.last_checked %}{{ source.last_checked|date:"j M Y" }}{% else %}Not recorded{% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="alert alert-secondary" role="status">
+            No sources found. Check <code>rules.py</code> and <code>immigration.py</code>.
+        </div>
+    {% endif %}
+{% endblock %}

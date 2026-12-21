@@ -9,9 +9,7 @@
         <span class="text-muted fw-bold me-1">?</span>
     {% endif %}
     <span>{{ criterion.text }}</span>
-    <a href="{{ criterion.source.cited_url }}"
-    target="_blank"
-    rel="noopener"
-    title="Opens the official page with this text highlighted"
-    class="ms-1 text-decoration-none">{{ criterion.source.label }} &middot; <mark class="app-cite-mark">{{ criterion.source.highlight }}</mark> &nearr;</a>
+    <span class="ms-1">
+        {% include "estimator/_source_link.html" with source=criterion.source %}
+    </span>
 </li>

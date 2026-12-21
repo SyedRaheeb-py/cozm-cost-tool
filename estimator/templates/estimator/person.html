@@ -1,0 +1,115 @@
+{% extends "estimator/base.html" %}
+{% block title %}{{ employee.full_name }} - UK / Swiss Assignment Estimator{% endblock %}
+
+{% block content %}
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a href="{% url 'estimator:cost_estimate' %}?mode=group" class="btn btn-sm app-btn-teal">&larr; Group</a>
+        <a href="{% url 'estimator:cost_estimate' %}?mode=individual" class="btn btn-sm btn-outline-secondary">Individual</a>
+    </div>
+
+    <div class="card app-card mb-4">
+        <div class="card-body">
+            <h1 class="h4 fw-bold mb-2">{{ employee.full_name }}</h1>
+            <div class="row g-2 small text-muted">
+                <div class="col-auto"><strong>ID:</strong> {{ employee.employee_id }}</div>
+                <div class="col-auto"><strong>Role:</strong> {{ employee.role }}</div>
+                <div class="col-auto"><strong>Department:</strong> {{ employee.get_department_display }}</div>
+                <div class="col-auto"><strong>Seniority:</strong> {{ employee.get_seniority_display }}</div>
+                <div class="col-auto"><strong>Family:</strong> {{ employee.get_family_display }}</div>
+                <div class="col-auto"><strong>Priority (from the client):</strong> {{ employee.fit_score }}</div>
+            </div>
+        </div>
+    </div>
+
+    {% if estimate %}
+        <div class="card app-card mb-4">
+            <div class="card-body">
+                <div class="app-kpi-label">Two-year cost</div>
+                <div class="app-kpi-value app-num">&pound;{{ estimate.two_year_total_gbp|floatformat:"2g" }}</div>
+                <p class="text-muted small mb-0 mt-1">
+                    Sending {{ employee.full_name }} for 2 years costs &pound;{{ estimate.two_year_total_gbp|floatformat:"2g" }},
+                    {{ estimate.multiple_of_home_pay|floatformat:"2g" }}&times; their home pay.
+                </p>
+            </div>
+        </div>
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card app-card h-100">
+                    <div class="card-body">
+                        <div class="app-kpi-label">Swiss tax</div>
+                        <div class="app-kpi-value h5 mb-0">
+                            {{ estimate.swiss_tax_source }}
+                        </div>
+                        {% if employee.family == "partner" %}
+                            <div class="app-kpi-note">Partner is treated as married for Swiss tax estimates.</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="card app-card mb-4">
+        <div class="card-body">
+            <h2 class="h5 fw-bold mb-3">Cost breakdown</h2>
+            {% if estimate_error %}
+                <div class="alert alert-warning mb-0" role="alert">{{ estimate_error }}</div>
+            {% elif estimate %}
+                {% include "estimator/_cost_table.html" with result=estimate.cost_result %}
+                <div class="text-muted small mt-2">
+                    Excludes immigration (&pound;{{ immigration_total_gbp|floatformat:"2g" }}, below).
+                </div>
+            {% else %}
+                <p class="text-muted mb-0">No estimate available.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card app-card mb-4">
+        <div class="card-body">
+            <h2 class="h5 fw-bold mb-3">Immigration breakdown</h2>
+            {% if immigration_lines %}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="text-nowrap">Line item</th>
+                                <th class="text-end text-nowrap">Amount (&pound;)</th>
+                                <th class="text-nowrap">Source</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for line in immigration_lines %}
+                                <tr>
+                                    <td>
+                                        <div>{{ line.item }}</div>
+                                        {% if line.who_pays %}
+                                            <div class="app-row-note">{{ line.who_pays }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end text-nowrap">{{ line.amount_gbp|floatformat:"2g" }}</td>
+                                    <td>
+                                        {% for source in line.source %}
+                                            <div class="mb-1">
+                                                {% include "estimator/_source_link.html" with source=source %}
+                                            </div>
+                                        {% endfor %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-semibold">
+                                <td>Total</td>
+                                <td class="text-end text-nowrap">&pound;{{ immigration_total_gbp|floatformat:"2g" }}</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted mb-0">No immigration line items available.</p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

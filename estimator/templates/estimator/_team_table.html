@@ -1,0 +1,61 @@
+<div class="table-responsive">
+    <table class="table table-sm align-middle mb-0" data-sortable-table>
+        <thead>
+            <tr>
+                <th>In team</th>
+                <th class="text-nowrap">
+                    {% include "estimator/_sort_header.html" with label="Name" col="name" type="text" %}
+                </th>
+                <th>Role</th>
+                <th class="text-center">Department</th>
+                <th class="text-center">Seniority</th>
+                <th class="text-center text-nowrap">
+                    {% include "estimator/_sort_header.html" with label="Priority" col="fit" type="num" align="center" %}
+                </th>
+                <th class="text-nowrap">
+                    {% include "estimator/_sort_header.html" with label="Earliest start" col="start" type="num" %}
+                </th>
+                <th class="text-end text-nowrap">
+                    {% include "estimator/_sort_header.html" with label="2-yr cost" col="cost" type="num" align="end" %}
+                </th>
+                <th class="text-center text-nowrap">
+                    {% include "estimator/_sort_header.html" with label="Multiple" col="multiple" type="num" align="center" %}
+                </th>
+                <th class="text-center text-nowrap">Swiss tax</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+                <tr
+                    data-sort-name="{{ row.estimate.employee.full_name|lower }}"
+                    data-sort-fit="{{ row.estimate.employee.fit_score }}"
+                    data-sort-start="{{ row.eligibility.earliest_start|date:'Ymd' }}"
+                    data-sort-cost="{{ row.estimate.two_year_total_gbp }}"
+                    data-sort-multiple="{{ row.estimate.multiple_of_home_pay }}"
+                >
+                    <td>
+                        <input
+                            type="checkbox"
+                            name="selected"
+                            value="{{ row.estimate.employee.employee_id }}"
+                            {% if row.on_team %}checked{% endif %}
+                        >
+                    </td>
+                    <td class="text-nowrap">
+                        <a href="{% url 'estimator:person_detail' row.estimate.employee.employee_id %}">
+                            {{ row.estimate.employee.full_name }}
+                        </a>
+                    </td>
+                    <td class="text-nowrap">{{ row.estimate.employee.role }}</td>
+                    <td class="text-center">{{ row.estimate.employee.get_department_display }}</td>
+                    <td class="text-center">{{ row.estimate.employee.get_seniority_display }}</td>
+                    <td class="text-center app-num">{{ row.estimate.employee.fit_score }}</td>
+                    <td class="app-num">{{ row.eligibility.earliest_start|date:"j M Y" }}</td>
+                    <td class="text-end app-num">&pound;{{ row.estimate.two_year_total_gbp|floatformat:"2g" }}</td>
+                    <td class="text-center app-num">{{ row.estimate.multiple_of_home_pay|floatformat:"2g" }}x</td>
+                    <td class="text-center">{{ row.estimate.swiss_tax_source }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
