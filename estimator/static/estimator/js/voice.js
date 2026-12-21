@@ -20,6 +20,8 @@
     const immigration = JSON.parse(document.getElementById("voice-immigration-data")?.textContent || "{}");
     const pageResultEl = document.getElementById("voice-result-data");
     const team = JSON.parse(document.getElementById("voice-team-data")?.textContent || "null");
+    const pageTab = JSON.parse(document.getElementById("voice-page-data")?.textContent || "null");
+    const analyticsVoice = JSON.parse(document.getElementById("voice-analytics-data")?.textContent || "null");
     const methodEl = document.getElementById("voice-method");
     
     let cachedResult = pageResultEl ? JSON.parse(pageResultEl.textContent) : null;
@@ -162,6 +164,21 @@
         summary: (text) => {
             if (needsTeamFirst()) {
                 suggestTeamThenAnswer("summary", null, text);
+                return;
+            }
+            if (pageTab === "analytics" && team && analyticsVoice) {
+                const parts = [
+                    `On Analytics, ${team.team_size} people use ${analyticsVoice.budget_used_pct}% of the budget`,
+                ];
+                if (analyticsVoice.home_pay_pct !== null && analyticsVoice.home_pay_pct !== undefined) {
+                    parts.push(`home pay is ${analyticsVoice.home_pay_pct}% of net cost`);
+                }
+                if (analyticsVoice.top_group_label) {
+                    parts.push(
+                        `${analyticsVoice.top_group_label} is the largest ${analyticsVoice.breakdown_by || "group"} share at ${analyticsVoice.top_group_share_pct}%`
+                    );
+                }
+                speak(`${parts.join(", ")}.`);
                 return;
             }
             if (team) {

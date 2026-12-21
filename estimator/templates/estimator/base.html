@@ -46,6 +46,10 @@
         {% if voice_result_totals %}
             {{ voice_result_totals|json_script:"voice-result-data" }}
         {% endif %}
+        {{ active_tab|json_script:"voice-page-data" }}
+        {% if voice_analytics %}
+            {{ voice_analytics|json_script:"voice-analytics-data" }}
+        {% endif %} 
 
         <div id="voice-panel" class="app-card voice-panel p-3 d-none" role="region" aria-label="Voice assistant">
             <div class="d-flex align-items-center justify-content-between gap-2 mb-2">

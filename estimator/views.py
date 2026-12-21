@@ -359,6 +359,27 @@ def analytics_view(request: HttpRequest) -> HttpResponse:
         "breakdown_by": analytics.breakdown_by,
     }
 
+    total_net = sum(item["amount_gbp"] for item in money_bars)
+    home_pay_amount = next(
+        (item["amount_gbp"] for item in money_bars if item["key"] == "Home pay"),
+        0.0,
+    )
+    home_pay_pct = round((home_pay_amount / total_net) * 100) if total_net > 0 else None
+    budget_used_pct = (
+        round(float((analytics.total_gbp / analytics.budget_gbp) * Decimal("100")), 1)
+        if analytics.budget_gbp > 0
+        else None
+    )
+    top_group = dept_slices[0] if dept_slices else None
+
+    voice_analytics = {
+        "budget_used_pct": budget_used_pct,
+        "home_pay_pct": home_pay_pct,
+        "top_group_label": top_group["label"] if top_group else None,
+        "top_group_share_pct": top_group["share_pct"] if top_group else None,
+        "breakdown_by": analytics.breakdown_by,
+    }
+
     return render(
         request,
         "estimator/analytics.html",
@@ -371,6 +392,7 @@ def analytics_view(request: HttpRequest) -> HttpResponse:
             "breakdown_by": analytics.breakdown_by,
             "breakdown_department": single_department,
             "criteria": saved.criteria,
+            "voice_analytics": voice_analytics,
             "expired_team_message": None,
             **base_voice_context(request),
         },
