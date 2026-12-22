@@ -142,4 +142,5 @@ I used Claude to research and verify UK and Swiss tax and immigration rules agai
 
 ## Loom walkthrough
 
+- Loom walkthrough (Latest): https://www.loom.com/share/e9b97eba4dc947d9ad25f7328206c89d
 - Loom walkthrough (Old): https://www.loom.com/share/51bc5fa060084ea68a5151469720d99e 
