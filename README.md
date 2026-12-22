@@ -5,7 +5,7 @@ A Django web app that estimates what it costs an employer to send employees from
 ## What changed in round 2
 
 ### 1. Front end
-- New layout: a gradient header and tabs for **Cost estimate, Analytics, Immigration and Sources**.
+- New layout: a gradient header and tabs for **Cost estimate, Immigration and Sources**.
 - **Group** and **Individual** modes. Individual has a name search (type part of a name, accents optional, keyboard friendly), a "find matches" card, and "Estimate someone not in the list".
 - Team table: sort any column without reloading the page. Only the team is shown; "Other eligible people" is collapsed underneath, and people who can't take part are listed with the reason.
 - Plain English throughout: tax treatment explained in tooltips, help text behind "i" icons, and "Fit" renamed **Priority (from the client)**.
@@ -22,7 +22,7 @@ A Django web app that estimates what it costs an employer to send employees from
 **Why:** every number should be easy to check. It also answers Benjamin's point about highlighting whole paragraphs.
 
 ### 3. Multi-person estimate
-- Set headcount, budget, start date and optional department, seniority or skill.
+- Set headcount, budget, start date and optional department, seniority or skills (several, comma-separated, e.g. "Python, Git": people need all of them).
 - **Suggest team** ranks people by the client's priority, checks each person's earliest start (availability, notice period, about 3 weeks for the visa), and swaps people until the team fits the budget.
 - **Update team**: tick or untick people to compare what a swap costs. The totals, Analytics and voice use your team.
 - Clear messages when the inputs can't be met ("Only 9 can start by…", "Can't get under budget…").
@@ -30,12 +30,13 @@ A Django web app that estimates what it costs an employer to send employees from
 **Why:** to cover "choose 20 of 200 within a budget and timeline".
 
 ### 4. Analytics
+- On the **same page** as the estimate: click **Show analytics** to apply the filters and see the summary in place of the table, and use the **Team | Analytics** switch to flip between them for the same team.
 - Total against budget, average cost, and where the money goes.
 - How much of the UK tax is **tax on tax**.
 - Cost by department, or by role when the team is from one department.
 - The five most expensive people, each with the main reason.
 
-**Why:** a quick summary of the whole group.
+**Why:** change a filter and see the cost and the summary together, without switching tabs.
 
 ### 5. Voice
 - Ask "give me a summary", "are we within budget", "who is the most expensive", "what's the year one cost" or "show analytics". Answers match the page you're on.
@@ -52,16 +53,17 @@ A Django web app that estimates what it costs an employer to send employees from
 - **Tests:** 79 tests pass, and the reference case is unchanged (£549,015.54, 1.78×).
 - `docs/design.md` describes the original round 1 design.
 - **Next step:** a "Confirm team" step that saves the team as an assignment, so later suggestions skip people who are already committed.
+- **Team table:** an info tooltip on "Pick" explains how to swap people and compare costs.
 
 
 ## What it does
 
 | Area | What you get |
 |---|---|
-| **Group estimate** | Set headcount, budget, target start date and optional department, seniority or skill. The tool suggests a team within budget, ranked by the client's priority score, and shows who can start in time. Compare people side by side, sort any column, swap people in or out and see the budget change. People who missed out are listed under "Other eligible people", and people who can't take part are listed with the reason. |
+| **Group estimate** | Set headcount, budget, target start date and optional department, seniority or skills (comma-separated). The tool suggests a team within budget, ranked by the client's priority score, and shows who can start in time. Compare people side by side, sort any column, swap people in or out and see the budget change. People who missed out are listed under "Other eligible people", and people who can't take part are listed with the reason. |
 | **Individual estimate** | Search any employee by name or ID, or estimate someone not in the list. Each person gets a four-section cost table: home pay, assignment benefits, UK tax and employer charges (including the iterative gross-up), and Swiss deductions. It shows year 1, year 2, two-year totals and the multiple of home pay. |
 | **Citations** | Each figure links to GOV.UK, HMRC manuals, legislation.gov.uk or Swiss federal sources. Each link opens the page and highlights the whole passage, using scroll-to-text fragments. A tooltip shows the quoted text, "How was this calculated?" explains every row in plain English and shows the gross-up rounds, and figures supplied by the client are marked "Client input". The **Sources** page lists every source by category, with what it's used for and when it was last checked. |
-| **Analytics** | A summary of the saved team: total against budget, average cost, where the money goes (UK tax, benefits, immigration and so on), how much of the UK tax is tax on tax, cost by department (or by role when the team is from one department), and the five most expensive people with the reason for each. |
+| **Analytics** | On the Group page: click **Show analytics** (or use the Team / Analytics switch). It shows total against budget, average cost, where the money goes (UK tax, benefits, immigration and so on), how much of the UK tax is tax on tax, cost by department (or by role when the team is from one department), and the five most expensive people with the reason for each. |
 | **Immigration** | The recommended visa route, eligibility checks, timeline, and employer and employee costs, including dependants and the Immigration Health Surcharge, each with its source. |
 | **Voice** | Press the microphone and ask, for example: "give me a summary", "are we within budget", "who is the most expensive", "what's the year one cost" or "show analytics". If no team is saved yet, voice runs Suggest team first and then answers. |
 
