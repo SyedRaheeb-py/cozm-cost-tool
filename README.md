@@ -2,17 +2,56 @@
 
 A Django web app that estimates what it costs an employer to send employees from Switzerland to the United Kingdom for a fixed two-year assignment under tax equalisation, using **2026/27** UK rules. It works for one person or for a group: for example, choosing 20 people out of 200 for a project, within a budget and a start date. Every tax and cost figure links to the official page it comes from, with the supporting passage highlighted.
 
-## What changed in this new update
-1. **Front end:** a new layout with tabs for Cost estimate, Analytics, Immigration and Sources. There are separate Group and Individual modes, a name search dropdown, a sortable team table with alternatives collapsed, and plain-English labels and tooltips. 
-**Why:** so it works like a product and makes sense to a first-time user.
-2. **Citations:** every figure links to its official source and highlights the whole passage, not a fragment. Each row has a plain-English "How was this calculated?". Client-supplied figures are marked "Client input", and a Sources page lists every source with when it was last checked. 
-**Why:** to make every number easy to check, and to answer Benjamin's point about highlighting whole paragraphs.
-3. **Multi-person estimate:** set headcount, budget and start date, and the tool suggests a team ranked by the client's priority, fitted to the budget and checked against each person's earliest start. Compare costs side by side, swap people and see the budget change. 
+## What changed in round 2
+
+### 1. Front end
+- New layout: a gradient header and tabs for **Cost estimate, Analytics, Immigration and Sources**.
+- **Group** and **Individual** modes. Individual has a name search (type part of a name, accents optional, keyboard friendly), a "find matches" card, and "Estimate someone not in the list".
+- Team table: sort any column without reloading the page. Only the team is shown; "Other eligible people" is collapsed underneath, and people who can't take part are listed with the reason.
+- Plain English throughout: tax treatment explained in tooltips, help text behind "i" icons, and "Fit" renamed **Priority (from the client)**.
+
+**Why:** so it feels like a product and makes sense to a first-time user.
+
+### 2. Citations
+- Every link highlights the **whole passage** (sentence, bullet, table row or paragraph), not a fragment. All 48 links re-checked on 21 Dec 2026.
+- Short source names with ↗, and hovering shows the quoted text.
+- Every row has **"How was this calculated?"** in plain English; the gross-up also shows each round until it settles.
+- Figures from the client (salary, bonus, exchange rate) are marked **Client input**, and group totals point to each person's cited breakdown.
+- A **Sources** page lists every source by category, with what it's used for and when it was last checked.
+
+**Why:** every number should be easy to check. It also answers Benjamin's point about highlighting whole paragraphs.
+
+### 3. Multi-person estimate
+- Set headcount, budget, start date and optional department, seniority or skill.
+- **Suggest team** ranks people by the client's priority, checks each person's earliest start (availability, notice period, about 3 weeks for the visa), and swaps people until the team fits the budget.
+- **Update team**: tick or untick people to compare what a swap costs. The totals, Analytics and voice use your team.
+- Clear messages when the inputs can't be met ("Only 9 can start by…", "Can't get under budget…").
+
 **Why:** to cover "choose 20 of 200 within a budget and timeline".
-4. **Analytics:** total against budget, where the money goes, how much is tax on tax, cost by department (or by role), and the five most expensive people with the reason for each. 
+
+### 4. Analytics
+- Total against budget, average cost, and where the money goes.
+- How much of the UK tax is **tax on tax**.
+- Cost by department, or by role when the team is from one department.
+- The five most expensive people, each with the main reason.
+
 **Why:** a quick summary of the whole group.
-5. **Voice:** ask "give me a summary", "are we within budget" and similar. An LLM only works out what was asked; all numbers come from the app, and keywords are the fallback. If no team is saved, it suggests one first. 
-**Why:** it's the idea from my interview. Eval on 29 phrases: keywords 86%, LLM 95% of the 20 it answered (9 hit the free-tier rate limit).
+
+### 5. Voice
+- Ask "give me a summary", "are we within budget", "who is the most expensive", "what's the year one cost" or "show analytics". Answers match the page you're on.
+- An LLM (Groq) only works out **what** was asked; every number comes from the app, and no employee data is sent. Keyword matching is the fallback.
+- If no team is saved, asking on the Group page runs Suggest team first.
+- **Eval** (`eval_voice`, 29 phrases): keywords 86%, LLM 95% of the 20 it answered (9 hit the free-tier rate limit).
+
+**Why:** it's the idea from my interview, built so it can't make up numbers.
+
+### Also changed
+- **Data:** 200 mock employees loaded with `import_employees`, which checks every row and loads them all or none.
+- **Immigration:** dependants' visa fees and health surcharge are added per person, by family.
+- **Setup:** `.env` for secrets (`.env.example` lists the names), `requirements.txt` fixed.
+- **Tests:** 79 tests pass, and the reference case is unchanged (£549,015.54, 1.78×).
+- `docs/design.md` describes the original round 1 design.
+- **Next step:** a "Confirm team" step that saves the team as an assignment, so later suggestions skip people who are already committed.
 
 
 ## What it does
