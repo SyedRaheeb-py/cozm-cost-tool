@@ -28,6 +28,7 @@
                         <div class="col-12 d-flex gap-2 mt-3">
                             <button id="suggest-team-btn" type="submit" name="action" value="suggest" class="btn app-btn-teal">Suggest team</button>
                             <button type="submit" name="action" value="update" class="btn btn-outline-secondary">Update team</button>
+                            <button type="submit" name="action" value="analytics" class="btn btn-outline-secondary ms-auto">Show analytics</button>
                         </div>
                         <div class="col-12">
                             <div class="form-text small mt-1">
@@ -43,116 +44,129 @@
             {% endif %}
 
             {% if selection %}
-                <div class="card app-card mb-3">
-                    <div class="card-body">
-                        <div class="app-kpi-label">Team summary</div>
-                        <div class="app-kpi-value app-num">&pound;{{ selection.total_gbp|floatformat:"2g" }}</div>
-                        <p class="text-muted small mb-0 mt-1">
-                            {{ selection.team|length }} people selected against a &pound;{{ selection.budget_gbp|floatformat:"2g" }} budget;
-                            {% if selection.within_budget %}
-                                under by &pound;{{ selection.difference_gbp|floatformat:"2g" }}.
-                            {% else %}
-                                over by &pound;{{ over_by_gbp|floatformat:"2g" }}.
-                            {% endif %}
-                        </p>
-                    </div>
-                </div>
+                <ul class="nav nav-pills mb-3" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link py-1 px-3 small {% if not show_analytics %}active{% endif %}" href="?mode=group">Team</a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link py-1 px-3 small {% if show_analytics %}active{% endif %}" href="?mode=group&amp;view=analytics">Analytics</a>
+                    </li>
+                </ul>
 
-                {% for msg in selection.messages %}
-                    <div class="alert alert-info py-2 small" role="alert">{{ msg }}</div>
-                {% endfor %}
-
-                <div class="row g-3 mb-2">
-                    <div class="col-md-3">
-                        <div class="card app-card h-100"><div class="card-body">
-                            <div class="app-kpi-label">Team size</div>
-                            <div class="app-kpi-value">{{ selection.team|length }} / {{ group_form.headcount.value }}</div>
-                            <div class="app-kpi-note">Selected vs headcount</div>
-                        </div></div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="card app-card h-100"><div class="card-body">
-                            <div class="app-kpi-label">Team total</div>
-                            <div class="app-kpi-value">&pound;{{ selection.total_gbp|floatformat:"2g" }}</div>
-                            <div class="app-kpi-note">Budget &pound;{{ selection.budget_gbp|floatformat:"2g" }}</div>
-                            <div class="mt-1">
+                {% if show_analytics %}
+                    {% include "estimator/_analytics_panel.html" %}
+                {% else %}
+                    <div class="card app-card mb-3">
+                        <div class="card-body">
+                            <div class="app-kpi-label">Team summary</div>
+                            <div class="app-kpi-value app-num">&pound;{{ selection.total_gbp|floatformat:"2g" }}</div>
+                            <p class="text-muted small mb-0 mt-1">
+                                {{ selection.team|length }} people selected against a &pound;{{ selection.budget_gbp|floatformat:"2g" }} budget;
                                 {% if selection.within_budget %}
-                                    <span class="badge bg-success">Under by &pound;{{ selection.difference_gbp|floatformat:"2g" }}</span>
+                                    under by &pound;{{ selection.difference_gbp|floatformat:"2g" }}.
                                 {% else %}
-                                    <span class="badge bg-danger">Over by &pound;{{ over_by_gbp|floatformat:"2g" }}</span>
+                                    over by &pound;{{ over_by_gbp|floatformat:"2g" }}.
                                 {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    {% for msg in selection.messages %}
+                        <div class="alert alert-info py-2 small" role="alert">{{ msg }}</div>
+                    {% endfor %}
+
+                    <div class="row g-3 mb-2">
+                        <div class="col-md-3">
+                            <div class="card app-card h-100"><div class="card-body">
+                                <div class="app-kpi-label">Team size</div>
+                                <div class="app-kpi-value">{{ selection.team|length }} / {{ group_form.headcount.value }}</div>
+                                <div class="app-kpi-note">Selected vs headcount</div>
+                            </div></div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card app-card h-100"><div class="card-body">
+                                <div class="app-kpi-label">Team total</div>
+                                <div class="app-kpi-value">&pound;{{ selection.total_gbp|floatformat:"2g" }}</div>
+                                <div class="app-kpi-note">Budget &pound;{{ selection.budget_gbp|floatformat:"2g" }}</div>
+                                <div class="mt-1">
+                                    {% if selection.within_budget %}
+                                        <span class="badge bg-success">Under by &pound;{{ selection.difference_gbp|floatformat:"2g" }}</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Over by &pound;{{ over_by_gbp|floatformat:"2g" }}</span>
+                                    {% endif %}
+                                </div>
+                            </div></div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card app-card h-100"><div class="card-body">
+                                <div class="app-kpi-label">Average cost</div>
+                                <div class="app-kpi-value">&pound;{{ selection.average_cost_gbp|floatformat:"2g" }}</div>
+                                <div class="app-kpi-note">
+                                    {% if selection.swaps == 1 %}
+                                        1 swap made to fit the budget
+                                    {% elif selection.swaps > 1 %}
+                                        {{ selection.swaps }} swaps made to fit the budget
+                                    {% else %}
+                                        Swaps: {{ selection.swaps }}
+                                    {% endif %}
+                                </div>
+                            </div></div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card app-card h-100"><div class="card-body">
+                                <div class="app-kpi-label">Average priority</div>
+                                <div class="app-kpi-value">{{ selection.average_fit|floatformat:"1f" }}</div>
+                                <div class="app-kpi-note">{{ selection.team|length }} selected</div>
+                            </div></div>
+                        </div>
+                    </div>
+
+                    <div class="text-muted small mb-3">
+                        Every cost covers the fixed 2-year assignment, including immigration for the employee and their family.
+                    </div>
+
+                    <div class="card app-card mb-4">
+                        <div class="card-body">
+                            {% include "estimator/_team_table.html" with rows=team_rows %}
+                            <p class="small text-muted mt-2 mb-0">
+                                Each person&rsquo;s cost is cited line by line on their page. Click a name to see the sources.
+                            </p>
+                        </div>
+                    </div>
+
+                    {% if bench_rows %}
+                        <details class="card app-card mb-4">
+                            <summary class="card-body fw-semibold" style="cursor: pointer;">
+                                Other eligible people ({{ bench_rows|length }}), best priority first
+                            </summary>
+                            <div class="card-body pt-0">
+                                {% include "estimator/_team_table.html" with rows=bench_rows %}
                             </div>
-                        </div></div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="card app-card h-100"><div class="card-body">
-                            <div class="app-kpi-label">Average cost</div>
-                            <div class="app-kpi-value">&pound;{{ selection.average_cost_gbp|floatformat:"2g" }}</div>
-                            <div class="app-kpi-note">
-                                {% if selection.swaps == 1 %}
-                                    1 swap made to fit the budget
-                                {% elif selection.swaps > 1 %}
-                                    {{ selection.swaps }} swaps made to fit the budget
-                                {% else %}
-                                    Swaps: {{ selection.swaps }}
-                                {% endif %}
-                            </div>
-                        </div></div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="card app-card h-100"><div class="card-body">
-                            <div class="app-kpi-label">Average priority</div>
-                            <div class="app-kpi-value">{{ selection.average_fit|floatformat:"1f" }}</div>
-                            <div class="app-kpi-note">{{ selection.team|length }} selected</div>
-                        </div></div>
-                    </div>
-                </div>
+                        </details>
+                    {% endif %}
 
-                <div class="text-muted small mb-3">
-                    Every cost covers the fixed 2-year assignment, including immigration for the employee and their family.
-                </div>
-
-                <div class="card app-card mb-4">
-                    <div class="card-body">
-                        {% include "estimator/_team_table.html" with rows=team_rows %}
-                        <p class="small text-muted mt-2 mb-0">
-                            Each person&rsquo;s cost is cited line by line on their page. Click a name to see the sources.
-                        </p>
-                    </div>
-                </div>
-
-                {% if bench_rows %}
                     <details class="card app-card mb-4">
                         <summary class="card-body fw-semibold" style="cursor: pointer;">
-                            Other eligible people ({{ bench_rows|length }}), best priority first
+                            Excluded people ({{ selection.excluded|length }})
                         </summary>
-                        <div class="card-body pt-0">
-                            {% include "estimator/_team_table.html" with rows=bench_rows %}
+                        <div class="card-body pt-0 small">
+                            {% if excluded_filter_counts %}
+                                <ul class="mb-2">
+                                    {% for reason, count in excluded_filter_counts %}
+                                        <li>{{ reason }}: {{ count }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                            {% if excluded_other %}
+                                <ul class="mb-0">
+                                    {% for est, reason in excluded_other %}
+                                        <li>{{ est.employee.full_name }} ({{ est.employee.employee_id }}) &mdash; {{ reason }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
                         </div>
                     </details>
                 {% endif %}
-
-                <details class="card app-card mb-4">
-                    <summary class="card-body fw-semibold" style="cursor: pointer;">
-                        Excluded people ({{ selection.excluded|length }})
-                    </summary>
-                    <div class="card-body pt-0 small">
-                        {% if excluded_filter_counts %}
-                            <ul class="mb-2">
-                                {% for reason, count in excluded_filter_counts %}
-                                    <li>{{ reason }}: {{ count }}</li>
-                                {% endfor %}
-                            </ul>
-                        {% endif %}
-                        {% if excluded_other %}
-                            <ul class="mb-0">
-                                {% for est, reason in excluded_other %}
-                                    <li>{{ est.employee.full_name }} ({{ est.employee.employee_id }}) &mdash; {{ reason }}</li>
-                                {% endfor %}
-                            </ul>
-                        {% endif %}
-                    </div>
-                </details>
             {% else %}
                 <div class="alert alert-secondary" role="status">
                     Set a budget and click Suggest team to build a saved team.
@@ -394,4 +408,8 @@
 {% block extra_scripts %}
     {% load static %}
     <script src="{% static 'estimator/js/employee_search.js' %}" defer></script>
+    {% if show_analytics %}
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+        <script src="{% static 'estimator/js/analytics.js' %}" defer></script>
+    {% endif %}
 {% endblock %}

@@ -227,7 +227,13 @@ class EmployeeFilterForm(forms.Form):
         required=False,
         error_messages={"invalid": "Enter a valid skill."},
         widget=forms.TextInput(
-            attrs={"class": "form-control", "placeholder": "e.g. Python"}
+            attrs={
+                "class": "form-control",
+                "placeholder": "e.g. Python, SQL",
+                "title": "Separate several skills with commas. People need all of them.",
+                "data-bs-toggle": "tooltip",
+                "data-bs-placement": "top",
+            }
         ),
     )
 

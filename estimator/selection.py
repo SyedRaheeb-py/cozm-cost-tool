@@ -63,10 +63,15 @@ def check_eligibility(estimate: PersonEstimate, criteria: SelectionCriteria) -> 
         return Eligibility(False, start, f"Not {emp.get_seniority_display()}")
 
     if criteria.skill is not None:
-        wanted = criteria.skill.strip().lower()
+        wanted_skills = [
+            part.strip()
+            for part in criteria.skill.split(",")
+            if part.strip()
+        ]
         normalized = {item.strip().lower() for item in emp.skills_list}
-        if wanted not in normalized:
-            return Eligibility(False, start, f"No {criteria.skill.strip()} skill")
+        for skill in wanted_skills:
+            if skill.lower() not in normalized:
+                return Eligibility(False, start, f"No {skill} skill")
 
     if start > criteria.start_date:
         return Eligibility(False, start, f"Earliest start {_format_date(start)}")

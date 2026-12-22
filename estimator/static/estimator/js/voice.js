@@ -177,9 +177,9 @@
                 suggestTeamThenAnswer("summary", null, text);
                 return;
             }
-            if (pageTab === "analytics" && team && analyticsVoice) {
+            if (team && analyticsVoice) {
                 const parts = [
-                    `On Analytics, ${team.team_size} people use ${analyticsVoice.budget_used_pct}% of the budget`,
+                    `${team.team_size} people use ${analyticsVoice.budget_used_pct}% of the budget`,
                 ];
                 if (analyticsVoice.home_pay_pct !== null && analyticsVoice.home_pay_pct !== undefined) {
                     parts.push(`home pay is ${analyticsVoice.home_pay_pct}% of net cost`);

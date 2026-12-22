@@ -45,6 +45,8 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
     excluded_filter_counts = []
     over_by_gbp = None
     expired_team_message = None
+    show_analytics = False
+    analytics_context = {}
 
     if mode == "individual":
         employee_search = [
@@ -92,7 +94,10 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
         had_saved_team = "team" in request.session
         saved = current_selection(request.session, today=today) if had_saved_team else None
         if had_saved_team and saved is None:
-            expired_team_message = "Your saved start date has passed. Choose a new one."
+            expired_team_message = request.session.pop(
+                "expired_team_message",
+                "Your saved start date has passed. Choose a new one.",
+            )
 
         if request.method == "POST":
             group_form = GroupCriteriaForm(request.POST, today=today)
@@ -108,9 +113,14 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
                     chosen_ids = request.POST.getlist("selected")
                     save_selection(request.session, criteria, "manual", chosen_ids)
                     return redirect(f"{reverse('estimator:cost_estimate')}?mode=group")
-                if action == "suggest":
+                if action in ("suggest", "analytics"):
                     save_selection(request.session, criteria, "suggested", [])
-                    return redirect(f"{reverse('estimator:cost_estimate')}?mode=group")
+                    target = (
+                        "?mode=group&view=analytics"
+                        if action == "analytics"
+                        else "?mode=group"
+                    )
+                    return redirect(f"{reverse('estimator:cost_estimate')}{target}")
             elif saved is not None:
                 selection = saved.selection
                 criteria = saved.criteria
@@ -129,7 +139,9 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
                 today=today,
             )
 
-        
+        show_analytics = request.GET.get("view") == "analytics"
+        analytics_context = {}
+
         if selection is not None and not selection.within_budget:
             over_by_gbp = abs(selection.difference_gbp)
         if selection is not None:
@@ -138,6 +150,8 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
             team_rows = [row for row in sorted_rows if row.on_team]
             bench_rows = [row for row in sorted_rows if not row.on_team]
             excluded_other, excluded_filter_counts = split_excluded(selection.excluded or [])
+            if show_analytics and saved is not None and saved.selection is not None:
+                analytics_context = build_analytics_context(saved)
 
     voice_result_totals = None
     if result is not None:
@@ -173,6 +187,8 @@ def cost_estimate_view(request: HttpRequest) -> HttpResponse:
             "over_by_gbp": over_by_gbp,
             "expired_team_message": expired_team_message,
             "estv_calculator_url": ESTV_CALCULATOR_SOURCE.url,
+            "show_analytics": show_analytics,
+            **analytics_context,
         },
     )
 
@@ -290,28 +306,7 @@ def person_detail_view(request: HttpRequest, employee_id: str) -> HttpResponse:
         },
     )
 
-def analytics_view(request: HttpRequest) -> HttpResponse:
-    today = date.today()
-    had_saved_team = "team" in request.session
-    saved = current_selection(request.session, today=today) if had_saved_team else None
-
-    if saved is None or saved.selection is None:
-        return render(
-            request,
-            "estimator/analytics.html",
-            {
-                "active_tab": "analytics",
-                "analytics": None,
-                "chart_data": None,
-                "expired_team_message": (
-                    "Your saved start date has passed. Choose a new one."
-                    if had_saved_team
-                    else None
-                ),
-                **base_voice_context(request),
-            },
-        )
-
+def build_analytics_context(saved) -> dict:
     analytics = team_analytics(saved.selection)
     budget_delta_gbp = analytics.budget_gbp - analytics.total_gbp
     within_budget = budget_delta_gbp >= Decimal("0")
@@ -352,7 +347,7 @@ def analytics_view(request: HttpRequest) -> HttpResponse:
         if analytics.breakdown_by == "role" and len(departments) == 1
         else None
     )
-    
+
     chart_data = {
         "money_bars": money_bars,
         "departments": dept_slices,
@@ -380,23 +375,19 @@ def analytics_view(request: HttpRequest) -> HttpResponse:
         "breakdown_by": analytics.breakdown_by,
     }
 
-    return render(
-        request,
-        "estimator/analytics.html",
-        {
-            "active_tab": "analytics",
-            "analytics": analytics,
-            "budget_delta_gbp": abs(budget_delta_gbp),
-            "within_budget": within_budget,
-            "chart_data": chart_data,
-            "breakdown_by": analytics.breakdown_by,
-            "breakdown_department": single_department,
-            "criteria": saved.criteria,
-            "voice_analytics": voice_analytics,
-            "expired_team_message": None,
-            **base_voice_context(request),
-        },
-    )
+    return {
+        "analytics": analytics,
+        "budget_delta_gbp": abs(budget_delta_gbp),
+        "within_budget": within_budget,
+        "chart_data": chart_data,
+        "breakdown_by": analytics.breakdown_by,
+        "breakdown_department": single_department,
+        "criteria": saved.criteria,
+        "voice_analytics": voice_analytics,
+    }
+
+def analytics_view(request: HttpRequest) -> HttpResponse:
+    return redirect(f"{reverse('estimator:cost_estimate')}?mode=group&view=analytics")
 
 def sources_view(request: HttpRequest) -> HttpResponse:
     seen_ids: set[int] = set()
